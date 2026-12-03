@@ -18,6 +18,9 @@
   },
   "dependencies": {
     "@phosphor-icons/web": "^2.1.2",
-    "linkedom": "^0.18.13"
+    "glisse": "1.0.2",
+    "linkedom": "^0.18.13",
+    "react": "19.2.1",
+    "react-dom": "19.2.1"
   }
 }

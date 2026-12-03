@@ -597,6 +597,7 @@ export function normalizePublication(item = {}, options = {}) {
     doi,
     url: item.url || '',
     abstract: item.abstract || '',
+    ...(Array.isArray(item.memberLinks) ? { memberLinks: item.memberLinks.filter((link) => link && typeof link === 'object') } : {}),
     indexing: publicationIndexingLabel(item.indexing || inferredIndexing || '', 'kr') || '',
     sortOrder,
     deleted: item.deleted === true,

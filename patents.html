@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-nav-position="left">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,7 +11,7 @@
   <script>try{var gehTheme=localStorage.getItem('geh-theme');document.documentElement.dataset.theme=gehTheme==='light'||gehTheme==='dark'?gehTheme:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.style.colorScheme=document.documentElement.dataset.theme}catch(e){document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}</script>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-  <script>try{var gehText=Number(localStorage.getItem('geh-text-size'));if([100,125,150,175,200].includes(gehText)){document.documentElement.dataset.textSize=String(gehText);document.documentElement.style.setProperty('--reading-scale',String(gehText/100))}}catch(e){}</script>
+  <script>try{if(localStorage.getItem('geh-sidebar-collapsed')==='true'){document.documentElement.dataset.sidebarCollapsed='true'}var gehText=Number(localStorage.getItem('geh-text-size'));if([100,125,150,175,200].includes(gehText)){document.documentElement.dataset.textSize=String(gehText);document.documentElement.style.setProperty('--reading-scale',String(gehText/100))}}catch(e){}</script>
   <title>특허 | 충남대학교 시설환경원예학연구실</title>
   <meta name="description" content="충남대학교 시설환경원예학연구실(GEH Lab)의 시설원예, 식물공장, 스마트팜, 기능성 작물 관련 특허을 소개합니다.">
   <link rel="canonical" href="https://geh-lab.vercel.app/patents.html">
@@ -33,6 +33,7 @@
   <script>document.documentElement.classList.add('js');window.GEH_BOOT_TIMEOUT=window.setTimeout(function(){document.documentElement.classList.add('js-fallback')},3000);</script>
   <link rel="stylesheet" href="assets/css/styles.css?v=142">
   <link rel="stylesheet" href="assets/css/redesign.css">
+  <link rel="stylesheet" href="assets/css/sidebar.css">
 </head>
 <body id="geh-site" class="public-body research-output-page design-c" data-page="patents" data-lang="kr" data-root=".">
 <div class="site-shell">
@@ -41,26 +42,39 @@
   <a href="index.html" class="brand" aria-label="GEH Lab"><span class="brand-mark"><img data-logo-asset="assets/images/logos/geh-logo-ui.webp" src="assets/images/logos/geh-logo-ui.webp" alt="GEH Lab" width="42" height="42"></span><span class="brand-text"><strong>GEH Lab</strong></span></a>
   <div class="dock-shell">
   <button class="menu-toggle" type="button" aria-label="전체 메뉴" aria-expanded="false" data-menu-toggle><i class="ph ph-squares-four" aria-hidden="true"></i></button>
+  <button class="chrome-icon search-trigger" type="button" data-global-search-toggle aria-haspopup="dialog" aria-label="사이트 통합 검색" aria-expanded="false" aria-controls="global-search"><svg class="chrome-search-glyph" aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="14" cy="14" r="10"/><path d="m21.1 21.1 6.9 6.9"/></svg></button>
   <nav class="site-nav" data-nav-panel>
     <a href="index.html" data-nav-page="home" aria-label="홈"><i class="ph ph-house" aria-hidden="true"></i><span class="nav-label">홈</span></a>
     <a href="members.html" data-nav-page="members" aria-label="멤버"><i class="ph ph-users" aria-hidden="true"></i><span class="nav-label">멤버</span></a>
     <a href="projects.html" data-nav-page="projects" aria-label="과제"><i class="ph ph-flask" aria-hidden="true"></i><span class="nav-label">과제</span></a>
     <a href="publications.html" data-nav-page="publications" aria-label="논문"><i class="ph ph-book-open" aria-hidden="true"></i><span class="nav-label">논문</span></a>
-    <a href="patents.html" data-nav-page="patents" aria-label="특허"><i class="ph ph-seal-check" aria-hidden="true"></i><span class="nav-label">특허</span></a>
+    <a href="patents.html" data-nav-page="patents" aria-current="page" aria-label="특허"><i class="ph ph-seal-check" aria-hidden="true"></i><span class="nav-label">특허</span></a>
     <a href="news.html" data-nav-page="board" aria-label="게시판"><i class="ph ph-newspaper" aria-hidden="true"></i><span class="nav-label">게시판</span></a>
     <a href="contact.html" data-nav-page="contact" aria-label="오시는 길"><i class="ph ph-map-pin" aria-hidden="true"></i><span class="nav-label">오시는 길</span></a>
   </nav>
-  <button class="chrome-icon search-trigger" type="button" data-global-search-toggle aria-label="사이트 통합 검색" aria-expanded="false" aria-controls="global-search"><i class="ph ph-magnifying-glass" aria-hidden="true"></i></button>
   </div>
-  <a class="header-language" href="en/patents.html" lang="en" hreflang="en" rel="alternate" aria-label="Read in English">English</a>
+  <div class="workspace-location" role="group" aria-label="현재 페이지, 특허">
+    <div class="page-history glass-action-group" role="group" aria-label="페이지 방문 이력">
+      <button type="button" data-history-direction="back" aria-label="뒤로" title="뒤로" disabled></button>
+      <button type="button" data-history-direction="forward" aria-label="앞으로" title="앞으로" disabled></button>
+    </div>
+    <span class="workspace-page-name">특허</span>
+  </div>
+  <script src="assets/js/page-history.js"></script>
   <div class="site-utilities">
-    <button class="chrome-icon preferences-trigger" type="button" data-preferences-toggle aria-label="화면 설정" aria-expanded="false" aria-controls="site-preferences"><i class="ph ph-sliders-horizontal" aria-hidden="true"></i></button>
+    <div class="header-tools lg-toolbar-group glass-action-group" role="toolbar" aria-label="연구실 링크 및 화면 설정">
+      <button class="chrome-icon search-trigger lg-toolbar-item" type="button" data-mobile-search-toggle aria-haspopup="dialog" aria-label="사이트 통합 검색" aria-expanded="false" aria-controls="global-search"><svg class="chrome-search-glyph" aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="14" cy="14" r="10"/><path d="m21.1 21.1 6.9 6.9"/></svg></button>
+      <a class="lg-toolbar-item" draggable="false" href="https://www.youtube.com/channel/UCm8LNOlblBcd1Giwsm6R_aw/" data-header-youtube target="_blank" rel="noopener noreferrer" title="연구실 YouTube (새 탭에서 열림)" aria-label="연구실 YouTube (새 탭에서 열림)"><span class="utility-youtube-mark" aria-hidden="true"></span><span class="utility-label">YouTube</span></a>
+      <a class="lg-toolbar-item" draggable="false" href="https://plant-analyzer-dun.vercel.app/" data-header-analyzer target="_blank" rel="noopener noreferrer" title="Plant Analyzer 식물 분석 도구 (새 탭에서 열림)" aria-label="Plant Analyzer 식물 분석 도구 (새 탭에서 열림)"><i class="ph ph-plant" aria-hidden="true"></i><span class="utility-label">분석 도구</span></a>
+      <a class="header-language lg-toolbar-item" draggable="false" href="en/patents.html" lang="en" hreflang="en" rel="alternate" aria-label="Read in English">EN</a>
+      <button class="chrome-icon preferences-trigger lg-toolbar-item" type="button" data-preferences-toggle aria-label="화면 설정 (시스템 설정)" title="화면 설정 (시스템 설정)" aria-expanded="false" aria-controls="site-preferences"><span class="utility-theme-mark" aria-hidden="true"></span><svg class="mobile-tools-icon" aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 10h5m6 0h11M5 22h13m6 0h3"/><circle cx="13" cy="10" r="3"/><circle cx="21" cy="22" r="3"/></svg></button>
+    </div>
     <section id="site-preferences" class="chrome-popover" data-preferences-panel hidden aria-label="화면 설정">
       
       <h2>화면 모드</h2><div class="theme-options">
         <button type="button" data-theme-choice="light" aria-pressed="false"><i class="ph ph-sun" aria-hidden="true"></i><span>라이트</span></button>
         <button type="button" data-theme-choice="dark" aria-pressed="false"><i class="ph ph-moon" aria-hidden="true"></i><span>다크</span></button>
-        <button type="button" data-theme-choice="system" aria-pressed="true"><i class="ph ph-desktop" aria-hidden="true"></i><span>자동</span></button>
+        <button type="button" data-theme-choice="system" aria-pressed="true"><i class="ph ph-desktop" aria-hidden="true"></i><span>시스템</span></button>
       </div>
     <div class="reading-preferences"><h2 id="text-size-heading">글자 크기</h2>
         <div class="text-size-control" role="group" aria-labelledby="text-size-heading">
@@ -72,10 +86,6 @@
       </div>
     </section>
   </div>
-  <section class="global-search chrome-popover" id="global-search" data-global-search hidden aria-label="사이트 검색">
-    <form role="search"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input type="search" aria-label="멤버와 연구 검색" placeholder="멤버, 과제, 논문 검색" autocomplete="off"><button type="button" class="chrome-icon" data-search-close aria-label="검색 닫기"><i class="ph ph-x" aria-hidden="true"></i></button></form>
-    <p class="search-status" data-search-status role="status"></p><div class="global-search-results" data-search-results></div>
-  </section>
 </header>
 
 <main>
@@ -115,5 +125,25 @@
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
 </script>
 <script vite-ignore defer src="/_vercel/insights/script.js"></script>
+<dialog class="site-search-dialog" id="global-search" data-global-search aria-label="GEH Lab 검색">
+  <form class="site-search-field" role="search">
+    <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+    <input type="search" data-global-search-input aria-label="GEH Lab 검색" placeholder="GEH Lab 검색" autocomplete="off" enterkeyhint="search">
+    <button type="button" data-search-clear aria-label="검색어 지우기" hidden><i class="ph ph-x-circle" aria-hidden="true"></i></button>
+    <button type="button" data-search-close aria-label="검색 닫기"><kbd>Esc</kbd><i class="ph ph-x" aria-hidden="true"></i></button>
+  </form>
+  <div class="site-search-panel">
+    <p class="site-search-status" data-search-status role="status"></p>
+    <div class="site-search-results" data-search-results></div>
+    <div class="site-search-filters" role="group" aria-label="검색 결과 분류">
+      <button type="button" data-search-filter="all" aria-pressed="true">전체</button>
+      <button type="button" data-search-filter="members" aria-pressed="false">멤버</button>
+      <button type="button" data-search-filter="projects" aria-pressed="false">과제</button>
+      <button type="button" data-search-filter="publications" aria-pressed="false">논문</button>
+      <button type="button" data-search-filter="patents" aria-pressed="false">특허</button>
+      <button type="button" data-search-filter="board" aria-pressed="false">게시판</button>
+    </div>
+  </div>
+</dialog>
 </body>
 </html>

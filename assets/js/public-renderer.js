@@ -1,5 +1,6 @@
 import { memberSummary, memberSummaryMarkup } from './member-summary.js';
 import { portraitMarkup, refreshImageFallbacks } from './portraits.js';
+import { setupRecordSharing } from './record-sharing.js';
 import { resolveProjectInvestigator, localizedInvestigatorName } from './project-investigator.js';
 import { sortPatents, filterPatents, patentText, patentStatusLabel, normalizePatent, safePatentUrl } from './patents.js';
 import { patentsForMember, resolvePatentInventors, patentInventorDisplay } from './patent-inventors.js';
@@ -173,6 +174,7 @@ const heroImages = [
 // Local preview uses fallback data plus localStorage overrides. Only a configured
 // remote deployment should suppress fallback content while Firestore is loading.
 const useLiveData = hasFirebaseConfig && !isLocalDevMode;
+const localSnapshots = (isLocalDevMode && window.GEH_LOCAL_SNAPSHOTS) || {};
 const prerenderedMembers = (() => {
   const source = document.querySelector('#member-roster-data');
   if (!source) return [];
@@ -186,19 +188,20 @@ const prerenderedMembers = (() => {
 })();
 // The embedded roster is a build-time snapshot, not a resolved live collection.
 // Keep it for local previews; production starts from the shared cache or server.
-const usePrerenderedMembers = !useLiveData && prerenderedMembers.length > 0;
+const usePrerenderedMembers = !useLiveData && !localSnapshots.members && prerenderedMembers.length > 0;
 const state = {
   members: usePrerenderedMembers
     ? prerenderedMembers
-    : (useLiveData ? [] : dedupeMembers(sortMembers(FALLBACK_MEMBERS).filter(isActiveItem))),
+    : (useLiveData ? [] : dedupeMembers(sortMembers(localSnapshots.members || FALLBACK_MEMBERS).filter(isActiveItem))),
   projects: useLiveData ? [] : sortProjects(FALLBACK_PROJECTS).filter(isActiveItem),
-  publications: useLiveData ? [] : sortPublications(FALLBACK_PUBLICATIONS).filter(isActiveItem),
+  publications: useLiveData ? [] : sortPublications(localSnapshots.publications || FALLBACK_PUBLICATIONS).filter(isActiveItem),
   board: useLiveData ? [] : sortBoardPosts(FALLBACK_BOARD_POSTS).filter(isActiveItem),
   loadingMembers: useLiveData && (page === 'home' || page === 'members'),
   loadingProjects: useLiveData && (page === 'home' || page === 'projects'),
   loadingPublications: useLiveData && (page === 'home' || page === 'publications'),
   loadingBoard: useLiveData && (page === 'board' || page === 'home'),
   publicationQuery: '',
+  publicationIndex: 'all',
   patents: [],
   loadingPatents: useLiveData && (page === 'home' || page === 'patents'),
   patentsError: false,
@@ -249,6 +252,7 @@ const modalState = {
   closeTimer: null,
   memberId: '',
   member: null,
+  memberPublicationMarkup: '',
   instant: false
 };
 
@@ -282,9 +286,9 @@ const loadingKeyFor = (key) => `loading${key[0].toUpperCase()}${key.slice(1)}`;
 
 function applyCollectionItems(key, items) {
   let nextItems;
-  if (key === 'members') nextItems = dedupeMembers(sortMembers(useLiveData ? items : mergeMembers(FALLBACK_MEMBERS, items)).filter(isActiveItem));
+  if (key === 'members') nextItems = dedupeMembers(sortMembers(useLiveData || localSnapshots.members ? items : mergeMembers(FALLBACK_MEMBERS, items)).filter(isActiveItem));
   else if (key === 'projects') nextItems = mergedProjectsForPage(items);
-  else if (key === 'publications') nextItems = sortPublications(useLiveData ? items : mergePublications(FALLBACK_PUBLICATIONS, items)).filter(isActiveItem);
+  else if (key === 'publications') nextItems = sortPublications(useLiveData || localSnapshots.publications ? items : mergePublications(FALLBACK_PUBLICATIONS, items)).filter(isActiveItem);
   else if (key === 'board') nextItems = mergedBoardForPage(items);
   else nextItems = sortPatents(items).filter(isActiveItem);
   resolvedCollections.add(key);
@@ -695,6 +699,7 @@ function memberCourseSectionMarkup(member = {}, locale = lang) {
 
 document.addEventListener('DOMContentLoaded', () => {
   setupAdaptiveGlass(document);
+  if (page === 'members') setupMemberGroups();
   setupHeader();
   ensureModal();
   setupRevealAnimations();
@@ -759,7 +764,8 @@ async function hydrate() {
     const key = Object.keys(COLLECTIONS).find((key) => COLLECTIONS[key] === names[index]);
     const previousIssue = dataIssues.get(key);
     if (result.status === 'fulfilled') {
-      const changed = applyCollectionItems(key, result.value.items);
+      const firstResult = !resolvedCollections.has(key);
+      const changed = applyCollectionItems(key, result.value.items) || firstResult;
       if (result.value.stale) dataIssues.set(key, result.value.error || true);
       else dataIssues.delete(key);
       shouldRender = (changed && collectionAffectsCurrentPage(key)) || shouldRender;
@@ -774,6 +780,8 @@ async function hydrate() {
   });
   showDataIssues();
   refreshOpenMemberPatentBlock();
+  refreshOpenMemberPublications();
+  if (shouldRender) refreshOpenPublicationAuthors();
   refreshPatentInventorBlocks();
   if (shouldRender) renderPageWithoutInterruptingMemberProfile();
 }
@@ -866,7 +874,7 @@ function openRequestedSearchItem() {
   else if (page === 'publications') {
     state.publicationQuery = item.title || '';
     qs('#publication-search').value = state.publicationQuery;
-    renderPublications(); setupAccordions(); setupRevealAnimations(); bindInteractiveCards();
+    filterPublicationList();
   } else if (page === 'patents') {
     state.patentQuery = item.applicationNumber || patentText(item, 'title', lang);
     qs('#patent-search').value = state.patentQuery;
@@ -876,6 +884,7 @@ function openRequestedSearchItem() {
 
 function setupHeader() {
   setupPublicChrome({ lang, page, loadSearch: loadGlobalSearch });
+  setupRecordSharing(lang);
   if (page === 'contact') setupMapControlLabels();
 }
 
@@ -931,7 +940,7 @@ async function loadGlobalSearch(attempt = 0) {
     board: item => (lang === 'en' ? item.titleEn : item.titleKr) || item.titleKr || item.titleEn || item.title
   };
   return { partial: invalidated.some(Boolean) || results.some(result => result.status === 'rejected' || result.value.stale), items: keys.flatMap((key, index) => collections[key].map(item => ({
-    title: titleFor[key](item) || labels[index], group: labels[index],
+    category: key, title: titleFor[key](item) || labels[index], group: labels[index],
     search: [item.nameKr, item.nameEn, item.titleKr, item.titleEn, item.authors, item.year, item.applicationNumber, item.registrationNumber].filter(Boolean).join(' '),
     href: `${pages[index]}.html?item=${encodeURIComponent(item.id)}`
   }))) };
@@ -970,7 +979,7 @@ function ensureModal() {
     }
     if (event.key !== 'Tab') return;
     const focusable = qsa('a[href], button:not([disabled]), summary, input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', wrapper)
-      .filter((element) => !element.hidden && element.getAttribute('aria-hidden') !== 'true' && element.getClientRects().length > 0);
+      .filter((element) => !element.closest('[inert], [hidden], [aria-hidden="true"]') && element.getClientRects().length > 0);
     if (!focusable.length) return;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
@@ -1115,6 +1124,12 @@ function alumniCourseLabel(member = {}, locale = lang) {
   return locale === 'en' ? `${base} alumni` : `${base} 졸업`;
 }
 
+function recordMenuButton(kind, id, recordTitle = '') {
+  if ((id == null || id === '') && !recordTitle) return '';
+  const label = lang === 'en' ? 'More actions' : '더보기';
+  return `<button type="button" class="context-menu-trigger" data-share-kind="${kind}" data-share-id="${escapeHTML(id ?? '')}" aria-haspopup="menu" aria-expanded="false" aria-label="${escapeHTML(recordTitle ? label + ' · ' + recordTitle : label)}" title="${label}">⋯</button>`;
+}
+
 function openMemberModal(member) {
   const chips = [];
   if (member.group !== 'alumni') chips.push(member.group === 'pi' ? copy.pi : (member.group === 'researchProfessor' ? copy.researchProfessor : member.group === 'studentResearcher' ? copy.studentResearcherSection : copy.graduateStudent));
@@ -1143,13 +1158,15 @@ function openMemberModal(member) {
     detailSection(currentLabel, localizedMemberText(member, 'currentPosition')),
     memberCourseSectionMarkup(member, lang),
   ].filter(Boolean).join('');
+  const memberPublicationMarkup = renderMemberPublicationBlock(member);
   const extendedDetailSections = [
     relatedProjectSection,
     `<article class="detail-block detail-block--patents" data-member-patents="${escapeHTML(member.id)}">${renderMemberPatentBlock(member)}</article>`,
-    renderMemberPublicationBlock(member)
+    memberPublicationMarkup
   ].filter(Boolean).join('');
   openModal(title, `
     <div class="detail-modal detail-modal--member">
+      ${recordMenuButton('member', member.id)}
       <div class="member-detail-header">
         <div class="detail-modal__media" role="img" aria-label="${escapeHTML(displayName)}">${photo}</div>
         <div class="detail-modal__summary">
@@ -1166,6 +1183,7 @@ function openMemberModal(member) {
   `);
   modalState.memberId = String(member.id || '');
   modalState.member = member;
+  modalState.memberPublicationMarkup = memberPublicationMarkup;
   ensureMemberPatents();
 }
 
@@ -1175,6 +1193,7 @@ function openProjectModal(project) {
   const leadLabel = projectLeadRoleLabel(project, lang);
   openModal(title, `
     <div class="detail-modal detail-modal--project">
+      ${recordMenuButton('project', project.id)}
       <div class="member-chip-row">
         <span class="status-pill">${escapeHTML(projectStatusLabel(project.status, lang))}</span>
         ${getProjectPeriodDisplay(project) ? `<span class="meta-pill">${escapeHTML(getProjectPeriodDisplay(project))}</span>` : ''}
@@ -1190,16 +1209,23 @@ function openProjectModal(project) {
   `);
 }
 
+function publicationAbstractText(publication) {
+  return String(publication.abstract || '').trim() || (lang === 'en' ? 'No abstract provided.' : '등록된 초록이 없습니다.');
+}
+
 function openPublicationModal(publication) {
   const link = resolvePublicationLink(publication);
   openModal(publication.title || '', `
     <div class="detail-modal detail-modal--publication">
       <div class="publication-detail-summary">
-        ${homePublicationTopline(publication)}
+        <div class="publication-head-row">
+          ${homePublicationTopline(publication)}
+          ${recordMenuButton('publication', publication.id)}
+        </div>
         ${publication.authors ? `<p class="publication-authors">${escapeHTML(publication.authors)}</p>` : ''}
         ${link ? `<a class="button primary" href="${escapeHTML(link)}" target="_blank" rel="noopener noreferrer">${lang === 'en' ? 'Read paper' : '논문 원문'}</a>` : ''}
       </div>
-      ${detailSection('Abstract', publication.abstract || (lang === 'en' ? 'No abstract provided.' : '등록된 초록이 없습니다.'))}
+      ${detailSection('Abstract', publicationAbstractText(publication))}
       ${renderPublicationMemberDetails(publication)}
     </div>
   `);
@@ -1214,6 +1240,7 @@ function openBoardModal(post) {
   const gallery = images.length > 1 ? `<div class="detail-gallery-section"><h4>${lang === 'en' ? 'Gallery' : '갤러리'}</h4>${renderBoardGallery(images, post.title)}</div>` : '';
   openModal(post.title, `
     <div class="detail-modal detail-modal--board">
+      ${recordMenuButton('board', post.id)}
       <div class="member-chip-row">
         <span class="member-chip member-chip--soft">${escapeHTML(tag)}</span>
       </div>
@@ -1344,12 +1371,33 @@ function renderRecordContributors(items = [], { kind = 'authors' } = {}) {
   }).join('')}</ul>`;
 }
 
-function renderPublicationMemberDetails(publication = {}) {
+function publicationAuthorContent(publication) {
   const items = resolvePublicationMemberItems(publication);
-  if (!items.length) return '';
+  if (items.length) return renderRecordContributors(items, { kind: 'authors' });
+  if (useLiveData && !resolvedCollections.has('members')) {
+    return `<p class="muted" role="status">${dataIssues.has('members')
+      ? (lang === 'en' ? 'Lab author information could not be loaded.' : '연구실 저자 정보를 불러오지 못했습니다.')
+      : (lang === 'en' ? 'Loading lab authors…' : '연구실 저자 정보를 불러오는 중입니다.')}</p>`;
+  }
+  return `<p class="muted">${lang === 'en' ? 'No linked lab authors.' : '연결된 연구실 저자가 없습니다.'}</p>`;
+}
+
+function refreshOpenPublicationAuthors() {
+  const content = modalState.body?.querySelector('[data-publication-authors]');
+  if (!content || modalState.root.hidden) return;
+  const publication = state.publications.find((item) => String(item.id) === content.dataset.publicationAuthors);
+  if (!publication) return;
+  const html = publicationAuthorContent(publication);
+  if (content.innerHTML !== html) {
+    content.innerHTML = html;
+    bindInteractiveCards();
+  }
+}
+
+function renderPublicationMemberDetails(publication = {}) {
   return `<details class="publication-abstract record-contributors">
     <summary><span class="publication-abstract__label" lang="en">Lab authors</span><span class="publication-abstract__icon" aria-hidden="true">▾</span></summary>
-    <div class="publication-abstract__content">${renderRecordContributors(items, { kind: 'authors' })}</div>
+    <div class="publication-abstract__content" data-publication-authors="${escapeHTML(publication.id || '')}">${publicationAuthorContent(publication)}</div>
   </details>`;
 }
 
@@ -1421,18 +1469,24 @@ function publicationRoleLabel(role, locale = lang) {
 }
 
 function resolveMemberPublicationItems(links = []) {
-  return (Array.isArray(links) ? links : []).map((link, index) => {
-    const matched = state.publications.find((pub) => pub.id === link.publicationId)
-      || state.publications.find((pub) => pub.title && link.title && String(pub.title).trim() === String(link.title).trim());
+  return (Array.isArray(links) ? links : []).filter(Boolean).map((link, index) => {
+    const linkedId = link.publicationId || link.id || '';
+    let matched = state.publications.find((pub) => linkedId && String(pub.id) === String(linkedId));
+    if (!matched && link.title) {
+      const title = String(link.title).trim();
+      const candidates = state.publications.filter(pub => pub.title && String(pub.title).trim() === title);
+      if (candidates.length === 1) matched = candidates[0];
+    }
     const title = matched?.title || link.title || '';
     const year = matched?.year || link.year || '';
     const month = matched?.month || link.month || '';
     const journal = matched?.journal || link.journal || '';
     const doi = matched?.doi || link.doi || '';
-    const url = resolvePublicationLink(matched || {}) || link.url || (doi ? resolvePublicationLink({ doi }) : '');
+    const url = safePatentUrl(resolvePublicationLink(matched || {})) || safePatentUrl(link.url) || safePatentUrl(resolvePublicationLink({ doi }));
     return {
       ...matched,
       ...link,
+      publicationId: matched?.id ?? '',
       title,
       year,
       month,
@@ -1525,7 +1579,7 @@ function renderMemberPublicationBlock(member = {}) {
   const sectionTitle = lang === 'en' ? 'Related publications' : '관련 논문';
   const emptyText = member.authorshipNote || (lang === 'en' ? 'No linked publications yet.' : '연결된 논문이 아직 없습니다.');
   const linkedItems = resolveMemberPublicationItems(member.publicationLinks);
-  if (!linkedItems.length) return detailSection(sectionTitle, emptyText);
+  if (!linkedItems.length) return `<article class="detail-block detail-block--publications"><h4>${escapeHTML(sectionTitle)}</h4><p>${multilineText(emptyText)}</p></article>`;
   const sorted = [...linkedItems].sort((a, b) => {
     const byYear = yearSort(b.year) - yearSort(a.year);
     if (byYear) return byYear;
@@ -1555,13 +1609,18 @@ function renderMemberPublicationBlock(member = {}) {
             const roles = Array.isArray(item.roles) ? item.roles : [];
             const linkLabel = copy.doi;
             return `
-              <article class="member-publication-item${item.url ? ' member-publication-item--linked' : ''}">
+              <article class="member-publication-item member-related-paper" data-publication-id="${escapeHTML(item.publicationId)}">
+                <div class="member-publication-topline">
+                  <div class="member-publication-meta">${escapeHTML(meta)}</div>
+                  ${recordMenuButton('publication', item.publicationId, item.title)}
+                </div>
                 <div class="member-publication-main">
                   <strong>${escapeHTML(item.title)}</strong>
-                  ${meta ? `<div class="member-publication-meta">${escapeHTML(meta)}</div>` : ''}
                 </div>
-                ${roles.length ? `<div class="member-publication-roles">${roles.map((role) => `<span class="member-publication-role member-publication-role--${escapeHTML(role)}">${escapeHTML(publicationRoleLabel(role, lang))}</span>`).join('')}</div>` : ''}
-                ${item.url ? `<a class="member-publication-link" href="${escapeHTML(item.url)}" target="_blank" rel="noreferrer">${escapeHTML(linkLabel)}</a>` : ''}
+                ${roles.length || item.url ? `<div class="member-publication-footer">
+                  ${roles.length ? `<div class="member-publication-roles">${roles.map((role) => `<span class="member-publication-role member-publication-role--${escapeHTML(role)}">${escapeHTML(publicationRoleLabel(role, lang))}</span>`).join('')}</div>` : ''}
+                  ${item.url ? `<a class="member-publication-link" href="${escapeHTML(item.url)}" target="_blank" rel="noreferrer">${escapeHTML(linkLabel)}</a>` : ''}
+                </div>` : ''}
               </article>
             `;
           }).join('')}
@@ -1574,6 +1633,26 @@ function renderMemberPublicationBlock(member = {}) {
       <div class="detail-block__body">${summaryChips ? `<div class="member-publication-summary">${summaryChips}</div>` : ''}${groups}</div>
     </article>
   `;
+}
+
+function refreshOpenMemberPublications() {
+  if (!modalState.memberId || !modalState.root || modalState.root.hidden) return;
+  const slot = modalState.body.querySelector('.detail-block--publications');
+  if (!slot) return;
+  const member = state.members.find(item => String(item.id) === modalState.memberId) || modalState.member;
+  if (!member) return;
+  const markup = renderMemberPublicationBlock(member);
+  if (markup === modalState.memberPublicationMarkup) return;
+  const focused = document.activeElement;
+  const owner = focused?.closest('.member-related-paper') || slot.querySelector('[aria-expanded="true"]')?.closest('.member-related-paper');
+  const title = owner?.querySelector('strong')?.textContent;
+  slot.outerHTML = markup;
+  modalState.memberPublicationMarkup = markup;
+  if (title) {
+    const replacement = [...modalState.body.querySelectorAll('.member-related-paper')].find(row => row.querySelector('strong')?.textContent === title);
+    const control = replacement?.querySelector(focused.matches('a') ? 'a' : '[data-share-kind]');
+    (control || modalState.closeButton)?.focus({ preventScroll: true });
+  }
 }
 
 function setupRevealAnimations() {
@@ -1993,6 +2072,21 @@ function renderHome() {
   }
 }
 
+function setupMemberGroups() {
+  const control = qs('.member-group-control');
+  if (!control) return;
+  const sections = qsa('[data-member-section]');
+  const buttons = qsa('[data-member-group]', control);
+  control.addEventListener('click', (event) => {
+    const selected = event.target.closest('[data-member-group]');
+    if (!selected || !control.contains(selected)) return;
+    const group = selected.dataset.memberGroup;
+    buttons.forEach(button => button.setAttribute('aria-pressed', String(button === selected)));
+    sections.forEach(section => { section.hidden = group !== 'all' && section.dataset.memberSection !== group; });
+  });
+  control.parentElement.hidden = false;
+}
+
 function renderMembers() {
   const members = state.members;
   const memberCounts = currentMemberBreakdown(members);
@@ -2107,7 +2201,7 @@ function renderMembers() {
       undergrads.length,
       `<div class="member-grid member-grid--wide" data-count="${undergrads.length}">${undergrads.map((item) => memberCard(item)).join('')}</div>`,
       true
-    ) : '';
+    ) : emptyState(copy.noMembers);
   }
 
   const alumniAccordion = qs('#alumni-accordion');
@@ -2119,7 +2213,7 @@ function renderMembers() {
       items.length,
       `<div class="member-grid member-grid--alumni" data-count="${items.length}">${items.map((item) => alumniCard(item)).join('')}</div>`,
       index === 0
-    )).join('');
+    )).join('') || emptyState(copy.noMembers);
   }
 }
 
@@ -2164,13 +2258,38 @@ function renderProjects() {
   }
 }
 
-function renderPublications() {
-  const query = state.publicationQuery.trim().toLowerCase();
-  const filtered = !query ? state.publications : state.publications.filter((item) => {
-    const haystack = [item.title, item.authors, item.journal, item.doi, item.url, item.year, item.month, item.indexing].join(' ').toLowerCase();
-    return haystack.includes(query);
-  });
+let publicationFilterGroups = [];
 
+function filterPublicationList() {
+  const query = state.publicationQuery.trim().toLowerCase();
+  let total = 0;
+  for (const group of publicationFilterGroups) {
+    let count = 0;
+    for (const { card, index, text } of group.entries) {
+      const matches = (state.publicationIndex === 'all' || index === state.publicationIndex) && text.includes(query);
+      if (matches) count++;
+      const hidden = !matches;
+      if (card.hidden !== hidden) card.hidden = hidden;
+    }
+    const empty = count === 0;
+    if (group.article.hidden !== empty) group.article.hidden = empty;
+    const countText = `${count} ${copy.countItems}`;
+    if (group.meta.textContent !== countText) group.meta.textContent = countText;
+    const open = total === 0 && count > 0;
+    if (group.article.classList.contains('is-open') !== open) setAccordionExpanded(group.article, open);
+    total += count;
+  }
+  const results = qs('#publication-results');
+  if (results) {
+    const showCount = query.length > 0 && !(state.loadingPublications && !state.publications.length);
+    const summary = showCount
+      ? (lang === 'en' ? `${total} matching publication${total === 1 ? '' : 's'}` : `검색 결과 ${total}건`)
+      : '';
+    if (results.textContent !== summary) results.textContent = summary;
+  }
+}
+
+function renderPublications() {
   const allSci = state.publications.filter((item) => publicationIndexingLabel(item.indexing, lang).toUpperCase() === 'SCI(E)').length;
   const allEsci = state.publications.filter((item) => publicationIndexingLabel(item.indexing, lang).toUpperCase() === 'ESCI').length;
   const allKci = state.publications.filter((item) => publicationIndexingLabel(item.indexing, lang).toUpperCase() === 'KCI').length;
@@ -2200,16 +2319,31 @@ function renderPublications() {
 
   const publicationAccordion = qs('#publication-accordion');
   if (publicationAccordion) {
+    publicationFilterGroups = [];
     if (state.loadingPublications && useLiveData && !state.publications.length) {
       publicationAccordion.innerHTML = publicationListSkeleton(4);
     } else {
-      const grouped = Object.entries(groupBy(filtered, (item) => item.year || (lang === 'en' ? 'Unspecified' : '미정')))
+      const grouped = Object.entries(groupBy(state.publications, (item) => item.year || (lang === 'en' ? 'Unspecified' : '미정')))
         .sort((a, b) => yearSort(b[0]) - yearSort(a[0]));
       publicationAccordion.innerHTML = grouped.map(([year, items], index) => {
         const content = '<div class="publication-list">' + items.map((item) => publicationCard(item)).join('') + '</div>';
         return accordionMarkup(year, items.length, content, index === 0);
       }).join('');
+      if (!isServerRender) {
+        // Index the rendered cards once per data refresh. Filtering keeps their glass
+        // surfaces, event listeners, and author/abstract disclosures attached.
+        publicationFilterGroups = qsa('.accordion', publicationAccordion).map((article, yearIndex) => {
+          const items = grouped[yearIndex][1];
+          const entries = qsa('.publication-card', article).map((card, position) => {
+            const item = items[position];
+            const text = [item.title, item.authors, item.journal, item.doi, item.url, item.year, item.month, item.indexing].join(' ').toLowerCase();
+            return { card, index: publicationIndexingLabel(item.indexing), text };
+          });
+          return { article, entries, meta: article.querySelector('.accordion-meta') };
+        });
+      }
     }
+    filterPublicationList();
   }
 }
 
@@ -2227,12 +2361,12 @@ function patentCard(record) {
   ].filter(([, value]) => value);
   const description = patentText(item, 'description', lang);
   const url = safePatentUrl(item.url);
-  return `<article class="publication-card patent-card reveal">
+  return `<article class="publication-card patent-card reveal" data-patent-id="${escapeHTML(item.id)}">
     <div class="publication-head-row"><div class="publication-topline">
       ${date ? `<span class="year-pill">${escapeHTML(date.slice(0, 7).replace('-', '.'))}</span>` : ''}
       <span class="status-pill ${granted ? 'patent-status--granted' : ''}">${escapeHTML(patentStatusLabel(item.status, lang))}</span>
       ${patentText(item, 'country', lang) ? `<span class="year-pill">${escapeHTML(patentText(item, 'country', lang))}</span>` : ''}
-    </div></div>
+    </div>${recordMenuButton('patent', item.id)}</div>
     <h3>${escapeHTML(patentText(item, 'title', lang))}</h3>
     <div class="publication-meta-row">
       <p class="publication-authors"><span class="patent-inventor-label">${en ? 'Inventors' : '발명자'}</span> <span data-patent-inventor-names="${escapeHTML(item.id)}">${escapeHTML(patentInventorDisplay(item, state.members, lang))}</span></p>
@@ -2320,6 +2454,37 @@ function renderBoard({ skipReveal = false } = {}) {
   const grid = qs('#board-tab-grid');
   const tabTitle = qs('#board-tab-title');
   const tabEyebrow = qs('#board-tab-eyebrow');
+  const search = qs('[data-board-search]');
+  const clearSearch = qs('[data-board-search-clear]');
+  const count = qs('[data-board-search-count]');
+  if (clearSearch) clearSearch.hidden = !search?.value;
+  if (search && search.dataset.bound !== 'true') {
+    search.dataset.bound = 'true';
+    search.addEventListener('input', () => {
+      renderBoard({ skipReveal: true });
+      bindInteractiveCards();
+    });
+    clearSearch?.addEventListener('click', () => {
+      search.value = '';
+      search.focus({ preventScroll: true });
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    search.closest('.board-toolbar')?.addEventListener('keydown', (event) => {
+      const item = event.target.closest('[data-board-sort], [data-board-view]');
+      if (!item || event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey) return;
+      const items = [...event.currentTarget.querySelectorAll('[data-board-sort], [data-board-view]')];
+      const index = items.indexOf(item);
+      let next;
+      if (event.key === 'ArrowRight') next = items[index + 1];
+      if (event.key === 'ArrowLeft') next = items[index - 1];
+      if (event.key === 'Home') next = items[0];
+      if (event.key === 'End') next = items.at(-1);
+      if (next) {
+        event.preventDefault();
+        next.focus();
+      }
+    });
+  }
 
   if (grid) {
     grid.dataset.view = state.boardView;
@@ -2364,6 +2529,7 @@ function renderBoard({ skipReveal = false } = {}) {
   });
 
   if (state.loadingBoard && !state.board.length) {
+    if (count) count.textContent = '';
     if (tabTitle) tabTitle.textContent = lang === 'en' ? 'Board' : '게시판';
     if (tabEyebrow) tabEyebrow.textContent = '';
     if (grid) grid.innerHTML = boardSkeletonMarkup();
@@ -2372,16 +2538,23 @@ function renderBoard({ skipReveal = false } = {}) {
 
   const activeFilter = state.boardTab || 'all';
   const activeLabel = filters.find(([value]) => value === activeFilter)?.[1] || (lang === 'en' ? 'All' : '전체');
-  const filteredPosts = activeFilter === 'all'
-    ? state.board
-    : state.board.filter((item) => normalizeBoardCategory(item.category) === activeFilter);
+  const query = (search?.value || '').trim().normalize('NFC').toLowerCase();
+  const filteredPosts = state.board.filter(post => {
+    if (activeFilter !== 'all' && normalizeBoardCategory(post.category) !== activeFilter) return false;
+    return !query || [post.title, post.description].some(text => String(text || '').normalize('NFC').toLowerCase().includes(query));
+  });
   const activePosts = state.boardSort === 'oldest' ? [...filteredPosts].reverse() : filteredPosts;
+  if (count) count.textContent = query && (lang === 'en'
+    ? `${activePosts.length} ${activePosts.length === 1 ? 'result' : 'results'}`
+    : `검색 결과 ${activePosts.length}건`);
 
   if (tabTitle) tabTitle.textContent = activeFilter === 'all' ? (lang === 'en' ? 'All board posts' : '전체 게시글') : activeLabel;
   if (tabEyebrow) tabEyebrow.textContent = lang === 'en' ? 'Board' : '게시판';
   if (grid) {
     grid.setAttribute('role', 'tabpanel');
-    const emptyMessage = lang === 'en' ? `No ${activeLabel.toLowerCase()} posts yet.` : `${activeLabel} 게시글이 아직 없습니다.`;
+    const emptyMessage = query
+      ? (lang === 'en' ? 'No matching posts.' : '검색 조건에 맞는 게시글이 없습니다.')
+      : (lang === 'en' ? `No ${activeLabel.toLowerCase()} posts yet.` : `${activeLabel} 게시글이 아직 없습니다.`);
     grid.innerHTML = activePosts.length ? activePosts.map((post) => boardCard(post)).join('') : emptyState(emptyMessage);
   }
 
@@ -2398,8 +2571,7 @@ function renderBoard({ skipReveal = false } = {}) {
     button.dataset.bound = 'true';
     button.addEventListener('click', () => {
       state.boardTab = button.dataset.boardTab;
-      renderBoard();
-      setupRevealAnimations();
+      renderBoard({ skipReveal: true });
       bindInteractiveCards();
     });
     button.addEventListener('keydown', (event) => {
@@ -2413,11 +2585,8 @@ function renderBoard({ skipReveal = false } = {}) {
       if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
       if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabs.length;
       const nextTab = tabs[nextIndex];
-      state.boardTab = nextTab.dataset.boardTab;
-      renderBoard({ skipReveal: true });
-      qsa('#board-tab-grid .reveal').forEach((item) => item.classList.add('is-visible'));
-      bindInteractiveCards();
-      nextTab.focus();
+      nextTab.focus({ preventScroll: true });
+      nextTab.click();
     });
   });
 
@@ -2436,12 +2605,15 @@ function setupSearch() {
   }));
   qs('#publication-search')?.addEventListener('input', (event) => {
     state.publicationQuery = event.currentTarget.value;
-    renderPublications();
-    setUpdatedDate();
-    setupRevealAnimations();
-    setupAccordions();
-    bindInteractiveCards();
+    filterPublicationList();
   });
+  const indexButtons = qsa('[data-publication-index]');
+  indexButtons.forEach(button => button.addEventListener('click', () => {
+    if (state.publicationIndex === button.dataset.publicationIndex) return;
+    state.publicationIndex = button.dataset.publicationIndex;
+    indexButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    filterPublicationList();
+  }));
 }
 
 function setUpdatedDate() {
@@ -2666,18 +2838,17 @@ function publicationCard(item) {
             ${indexLabel ? `<span class="index-pill ${indexClass ? `index-pill--${escapeHTML(indexClass)}` : ''}">${escapeHTML(indexLabel)}</span>` : ''}
           </div>
         </div>
+        ${recordMenuButton('publication', item.id)}
       </div>
       <h3>${escapeHTML(item.title)}</h3>
       <div class="publication-meta-row">
         ${item.authors ? `<p class="publication-authors">${escapeHTML(item.authors)}</p>` : '<span></span>'}
         ${link ? `<a class="publication-doi-link" href="${escapeHTML(link)}" target="_blank" rel="noreferrer">${escapeHTML(copy.doi)}</a>` : ''}
       </div>
-      ${item.abstract ? `
-        <details class="publication-abstract">
-          <summary><span class="publication-abstract__label">${escapeHTML(abstractLabel)}</span><span class="publication-abstract__icon" aria-hidden="true">▾</span></summary>
-          <div class="publication-abstract__content"><p class="muted">${escapeHTML(item.abstract)}</p></div>
-        </details>
-      ` : ''}
+      <details class="publication-abstract">
+        <summary><span class="publication-abstract__label">${escapeHTML(abstractLabel)}</span><span class="publication-abstract__icon" aria-hidden="true">▾</span></summary>
+        <div class="publication-abstract__content"><p class="muted">${escapeHTML(publicationAbstractText(item))}</p></div>
+      </details>
       ${renderPublicationMemberDetails(item)}
     </article>
   `;
@@ -2845,19 +3016,21 @@ function emptyState(text) {
   return `<div class="empty-state">${escapeHTML(text)}</div>`;
 }
 
+function setAccordionExpanded(article, open) {
+  const panel = article.querySelector('.accordion-panel');
+  article.classList.toggle('is-open', open);
+  panel.setAttribute('aria-hidden', String(!open));
+  panel.toggleAttribute('inert', !open);
+  article.querySelector('.accordion-trigger').setAttribute('aria-expanded', String(open));
+}
+
 function setupAccordions() {
   qsa('.accordion-trigger').forEach((button) => {
     if (button.dataset.bound === 'true') return;
     button.dataset.bound = 'true';
     button.addEventListener('click', () => {
       const article = button.closest('.accordion');
-      const panel = article?.querySelector('.accordion-panel');
-      if (!article || !panel) return;
-      const isOpen = !article.classList.contains('is-open');
-      article.classList.toggle('is-open', isOpen);
-      panel.setAttribute('aria-hidden', String(!isOpen));
-      panel.toggleAttribute('inert', !isOpen);
-      button.setAttribute('aria-expanded', String(isOpen));
+      if (article) setAccordionExpanded(article, !article.classList.contains('is-open'));
     });
   });
 }

@@ -1,0 +1,78 @@
+@import './search-dialog.css';
+@import './collection-toolbar.css';
+
+#geh-site.public-body .workspace-page-name { display:none; }
+#geh-site .workspace-location {
+  display:flex; align-items:center; gap:12px; min-width:0; pointer-events:auto;
+}
+#geh-site .workspace-location > .workspace-page-name {
+  display:block; min-width:0; color:var(--header-ink,var(--lab-ink,var(--text))); font-size:calc(14px * var(--reading-scale,1));
+  line-height:1.25; font-weight:650; text-shadow:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+#geh-site .page-history {
+  display:inline-flex; flex:none; gap:1px; align-items:center; padding:2px; border-radius:999px;
+  border:1px solid var(--lab-stroke,var(--line)); color:var(--header-ink,var(--lab-ink,var(--text)));
+  background:var(--lab-paper,var(--card)); background:color-mix(in srgb,var(--lab-paper,var(--card)) 68%,transparent);
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / .24),0 1px 3px rgb(0 0 0 / .07);
+}
+#geh-site .page-history button {
+  display:grid; place-items:center; width:38px; height:32px; min-width:0; padding:0; border:0;
+  border-radius:999px; color:inherit; background:transparent; cursor:pointer;
+}
+#geh-site .page-history button::before {
+  content:""; width:9px; height:9px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(135deg);
+}
+#geh-site .page-history button[data-history-direction="forward"]::before { transform:rotate(-45deg); }
+#geh-site .page-history button:disabled { opacity:.33; cursor:default; }
+#geh-site .page-history button:enabled:is(:hover,:active) { background:var(--lab-row,var(--c-lens)); }
+#geh-site .page-history button:focus-visible { outline:2px solid var(--lab-blue,var(--accent)); outline-offset:-2px; }
+@media (pointer:coarse) { #geh-site .page-history button { width:44px; height:44px; } }
+@media (prefers-reduced-motion:no-preference) {
+  #geh-site .page-history button { transition:scale 120ms ease-out,background-color 120ms ease-out; }
+  #geh-site .page-history button:enabled:active { scale:.92; }
+}
+@media (forced-colors:active) {
+  #geh-site .page-history button:disabled { opacity:1; color:GrayText; }
+}
+@media (min-width:981px) {
+  :root[data-nav-position="left"] #geh-site.public-body .site-header {
+    --page-bar-gutter:clamp(20px,2.2vw,36px);
+    --header-ink:var(--tab-ink,var(--lab-ink));
+    inset:0 0 auto var(--sidebar-offset) !important;
+    box-sizing:border-box; display:flex !important; align-items:center; justify-content:space-between;
+    min-height:max(56px,calc(28px * var(--reading-scale,1) + 8px)) !important;
+    padding-inline:var(--page-bar-gutter) !important; gap:12px !important;
+    color:var(--header-ink); pointer-events:auto;
+  }
+  /* The backing samples the live page. Labels and fixed sidebar children stay above it. */
+  :root[data-nav-position="left"] #geh-site.public-body .site-header::before {
+    content:""; display:block !important; position:absolute; inset:0; z-index:-1; pointer-events:none;
+    width:auto; height:auto; border:0; border-bottom:1px solid var(--nav-outline); border-radius:0;
+    background:var(--lab-paper,var(--bg)); box-shadow:inset 0 -1px 1px var(--nav-glint);
+  }
+  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+    :root[data-nav-position="left"] #geh-site.public-body .site-header::before {
+      background:var(--nav-glass);
+      -webkit-backdrop-filter:blur(2px) saturate(1.12);
+      backdrop-filter:var(--header-glass-filter,) blur(2px) saturate(1.12);
+    }
+  }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header > .workspace-page-name {
+    display:block; min-width:0; color:var(--header-ink); font-size:calc(14px * var(--reading-scale,1));
+    line-height:1.25; font-weight:650; text-shadow:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header > .site-utilities { flex:none; margin-inline-start:auto; }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header #site-preferences { top:calc(100% + 6px); right:var(--page-bar-gutter); }
+}
+@media (min-width:981px) and (prefers-reduced-motion:no-preference) {
+  :root[data-nav-position="left"] #geh-site.public-body .site-header { transition:left var(--lab-sidebar-motion,0s); }
+}
+@media (min-width:981px) and (prefers-reduced-transparency:reduce), (min-width:981px) and (prefers-contrast:more) {
+  :root[data-nav-position="left"] #geh-site.public-body .site-header::before {
+    background:var(--lab-paper,var(--bg)); box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none;
+  }
+}
+@media (min-width:981px) and (forced-colors:active) {
+  :root[data-nav-position="left"] #geh-site.public-body .site-header::before { background:Canvas; border-color:ButtonText; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
+}

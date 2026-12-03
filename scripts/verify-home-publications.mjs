@@ -180,4 +180,21 @@ check('The standalone publication page retains DOI and disclosure behavior', () 
   sourceLink(html, 'https://doi.org/10.1000/home-paper', 'DOI');
 });
 
+check('Publication details survive normalization and provide honest empty states in both languages', () => {
+  for (const [lang, missingAbstract, missingAuthors] of [
+    ['kr', '등록된 초록이 없습니다.', '연결된 연구실 저자가 없습니다.'],
+    ['en', 'No abstract provided.', 'No linked lab authors.']
+  ]) {
+    const r = runtime(lang);
+    const normalized = utils.sortPublications([publication])[0];
+    assert.match(r.publicationCard(normalized), /data-member-id="lab-member"/);
+    const incomplete = { ...normalized, abstract: '   ', memberLinks: [] };
+    r.openPublicationModal(incomplete);
+    for (const html of [r.publicationCard(incomplete), r.modals.at(-1).html]) {
+      for (const text of ['Abstract', 'Lab authors', missingAbstract, missingAuthors]) assert.ok(html.includes(text));
+      assert.doesNotMatch(html, /data-member-id=|record-contributors__role--/);
+    }
+  }
+});
+
 console.log(`Verified ${checks} home publication detail checks.`);

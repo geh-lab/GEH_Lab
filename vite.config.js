@@ -1,13 +1,46 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { cp, mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import { parseHTML } from 'linkedom';
+import { createMobileTabs } from './assets/js/mobile-tabs-markup.js';
 import { PUBLIC_PAGE_ROUTES } from './scripts/prepare-public-pages.mjs';
 
 const page = (path) => resolve(process.cwd(), path);
+// Inline only the glyphs actually used by the primary tabs. A cold first paint
+// then has the same Phosphor outlines even before the icon font is available.
+const glyphs = new Map();
+for (const weight of ['regular', 'fill']) {
+  const file = page(`node_modules/@phosphor-icons/web/src/${weight}/selection.json`);
+  const { icons } = JSON.parse(readFileSync(file, 'utf8'));
+  for (const { properties, icon } of icons) glyphs.set('ph-' + properties.name, icon.paths);
+}
 
 export default defineConfig({
   plugins: [{
+    name: 'geh-header-history-first-paint',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        // The browser owns the tab history. Resolve it while parsing the header,
+        // without waiting for a request or for the page application to start.
+        return html.replace(/<script src="(?:\.\.\/)?assets\/js\/page-history\.js"><\/script>/,
+          () => `<script>${readFileSync(page('assets/js/page-history.js'), 'utf8')}</script>`);
+      }
+    }
+  }, {
+    name: 'geh-mobile-tabs-first-paint',
+    transformIndexHtml(html) {
+      const { document } = parseHTML(html);
+      if (document.documentElement?.getAttribute('data-nav-position') !== 'left' || document.querySelector('.mobile-tabs')) return;
+      const links = document.querySelectorAll('.site-header [data-nav-panel] > a[data-nav-page]');
+      if (!links.length) return;
+      const dock = createMobileTabs(document, links, document.body.getAttribute('data-page'), document.documentElement.lang === 'en', glyphs);
+      // Parse the dock before any page content or blocking configuration script.
+      return html.replace(/<html\b/i, '<html data-mobile-tabs').replace(/<body\b[^>]*>/i, tag => tag + '\n' + dock.outerHTML);
+    }
+  }, {
     name: 'geh-preview-server-pages',
     configurePreviewServer(server) {
       let handler;

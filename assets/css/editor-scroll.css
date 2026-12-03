@@ -1,0 +1,126 @@
+/* The title, section tabs and save actions stay outside the form's native scroll view. */
+/* Fixed editors span the viewport, including the area outside the page column.
+   Let Glisse sample that entire surface while the body's modal scroll lock is active. */
+#geh-site.admin-body.modal-open > .site-shell:has(.admin-editor-modal:not([hidden])) {
+  overflow:visible;
+}
+#geh-site .admin-editor-modal[role="dialog"]:not([hidden]) {
+  --editor-gutter: clamp(12px, 2vw, 24px);
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0;
+  height: min(88dvh, 940px);
+  max-height: calc(100dvh - 16px) !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  scrollbar-gutter: auto;
+}
+#geh-site #member-editor-card[role="dialog"]:not([hidden]) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+#geh-site #member-editor-card .member-editor-tabs {
+  margin-top:clamp(8px,1.5dvh,14px) !important;
+}
+#geh-site .admin-editor-modal .editor-title-row {
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 14px var(--editor-gutter) 10px !important;
+  border-radius: 0;
+}
+#geh-site .admin-editor-modal .editor-form {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto !important;
+  gap: 0 !important;
+  min-height: 0;
+  overflow: hidden;
+}
+#geh-site .admin-editor-modal .editor-scroll-view {
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 16px var(--editor-gutter) 22px;
+  scroll-padding-block: 18px;
+  mask-image: linear-gradient(to bottom, transparent, black 10px, black calc(100% - 10px), transparent);
+}
+#geh-site .admin-editor-modal .editor-scroll-view > * { min-width: 0; }
+#geh-site .admin-editor-modal :is(.editor-scroll-view, .member-paper-list) {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lab-secondary, var(--muted)) transparent;
+}
+#geh-site .admin-editor-modal .editor-form > .form-actions:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px var(--editor-gutter) max(12px, env(safe-area-inset-bottom)) !important;
+  border-top: 1px solid var(--lab-stroke, var(--line)) !important;
+}
+
+/* Search and bulk actions sit above the list. Role labels travel with each paper. */
+#geh-site #member-editor-card #member-publication-picker {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: none !important;
+  overflow: visible !important;
+  container: member-papers / inline-size;
+}
+#geh-site #member-publication-picker .member-paper-list {
+  min-width: 0;
+  max-height: min(46dvh, 460px);
+  overflow: hidden auto;
+  padding: 2px;
+  scroll-padding-block: 6px;
+}
+#geh-site #member-publication-picker .publication-picker__group + .publication-picker__group {
+  margin-top: 16px;
+}
+#geh-site #member-publication-picker .publication-picker__table {
+  min-width: 0;
+}
+#geh-site #member-publication-picker .publication-picker__row {
+  grid-template-columns: minmax(0, 1fr) repeat(3, max-content);
+}
+#geh-site #member-publication-picker .publication-picker__cell--info {
+  overflow-wrap: anywhere;
+}
+#geh-site #member-publication-picker .publication-picker__check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+}
+#geh-site #member-publication-picker .publication-picker__check span {
+  font-size: calc(.85rem * var(--reading-scale, 1));
+}
+@container member-papers (max-width: 620px) {
+  #geh-site #member-publication-picker .publication-picker__row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #geh-site #member-publication-picker .publication-picker__cell--info { grid-column: 1 / -1; }
+}
+@container member-papers (max-width: 300px) {
+  #geh-site #member-publication-picker .publication-picker__row { grid-template-columns: minmax(0, 1fr); }
+  #geh-site #member-publication-picker .publication-picker__check { justify-content: flex-start; }
+}
+@media (max-width: 700px) {
+  #geh-site .admin-editor-modal[role="dialog"]:not([hidden]) { height: calc(100dvh - 16px); }
+  #geh-site .admin-editor-modal .editor-scroll-view .form-grid--double { grid-template-columns: minmax(0, 1fr) !important; }
+  #geh-site #member-publication-picker .publication-picker__toolbar {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(112px, 100%), 1fr)); gap: 6px;
+  }
+}
+@media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+  #geh-site .admin-editor-modal .editor-scroll-view { mask-image: none; }
+}

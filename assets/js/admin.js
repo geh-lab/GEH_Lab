@@ -1,4 +1,10 @@
+import { createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Select } from 'glisse';
+import { renderFilterSegments } from './admin-segments.js';
 import { setupPublicChrome } from './chrome.js';
+import { openContextMenu, menuTrigger } from './context-menu.js';
+import { menuIcons } from './menu-icons.js';
 import { adminSubscriptionKeys, createAdminSubscriptions } from './admin-data-subscriptions.js';
 import { createAdminCounts } from './admin-counts.js';
 import { resolveProjectInvestigator, localizedInvestigatorName } from './project-investigator.js';
@@ -64,6 +70,7 @@ import {
 } from './firebase.js?v=80';
 
 const useLiveAdminData = hasFirebaseConfig && !isLocalDevMode;
+const localSnapshots = (isLocalDevMode && window.GEH_LOCAL_SNAPSHOTS) || {};
 const ADMIN_COLLECTIONS = [
   { key: 'members', name: COLLECTIONS.members, label: '멤버', list: 'memberList', pagination: 'memberPagination', summary: 'summaryMembers' },
   { key: 'projects', name: COLLECTIONS.projects, label: '과제', list: 'projectList', pagination: 'projectPagination', summary: 'summaryProjects' },
@@ -74,9 +81,9 @@ const ADMIN_COLLECTIONS = [
 ];
 const state = {
   user: null,
-  members: useLiveAdminData ? [] : sortMembers(FALLBACK_MEMBERS),
+  members: useLiveAdminData ? [] : sortMembers(localSnapshots.members || FALLBACK_MEMBERS),
   projects: useLiveAdminData ? [] : sortProjects(FALLBACK_PROJECTS),
-  publications: useLiveAdminData ? [] : sortPublications(FALLBACK_PUBLICATIONS),
+  publications: useLiveAdminData ? [] : sortPublications(localSnapshots.publications || FALLBACK_PUBLICATIONS),
   board: useLiveAdminData ? [] : sortBoardPosts(FALLBACK_BOARD_POSTS),
   trash: [],
   patents: [],
@@ -276,7 +283,7 @@ const elements = {
   publicationEditorCard: qs('#publication-editor-card'),
   publicationAddButton: qs('#publication-add-button'),
   publicationPagination: qs('#publication-pagination'),
-  publicationFilterTabs: qs('#publication-filter-tabs'),
+  publicationYearControl: qs('#publication-year-control'),
   publicationSearchInput: qs('#publication-search-admin'),
   publicationMemberPicker: qs('#publication-member-picker'),
   boardForm: qs('#board-form'),
@@ -537,18 +544,15 @@ function renderMemberProjectPicker(selected = []) {
   const selectedIds = new Set((Array.isArray(selected) ? selected : []).map((entry) => String(entry?.projectId || entry?.id || '')));
   const items = state.projects.filter((project) => project.status === 'ongoing');
   if (!items.length) {
-    container.className = 'project-picker project-picker--empty';
     container.innerHTML = `<p class="muted">현재 진행 중인 과제가 없습니다. 과제 관리에서 먼저 과제를 등록해주세요.</p>`;
     return;
   }
-  const cols = items.length <= 1 ? 1 : items.length === 2 ? 2 : 3;
-  container.className = `project-picker project-picker--cols-${cols}`;
   container.innerHTML = items.map((project) => {
     const title = localizedProjectTitle(project, 'kr') || localizedProjectTitle(project, 'en');
     const period = normalizeProjectPeriod(project.period || '');
     const investigator = projectInvestigatorDisplay(project, 'kr');
     const checked = selectedIds.has(String(project.id));
-    return `<label class="project-picker__item${checked ? ' is-selected' : ''}"><input type="checkbox" data-project-id="${escapeHTML(project.id)}" ${checked ? 'checked' : ''}><span class="project-picker__content"><strong>${escapeHTML(title)}</strong>${period ? `<small>${escapeHTML(period)}</small>` : ''}${investigator ? `<span class="project-picker__hint">${escapeHTML(investigator)}</span>` : ''}</span></label>`;
+    return `<label class="project-option"><input type="checkbox" data-project-id="${escapeHTML(project.id)}" ${checked ? 'checked' : ''}><span class="project-option__text"><strong>${escapeHTML(title)}</strong>${period ? `<small>${escapeHTML(period)}</small>` : ''}${investigator ? `<small>${escapeHTML(investigator)}</small>` : ''}</span></label>`;
   }).join('');
 }
 
@@ -777,6 +781,7 @@ function openEditor(kind) {
   syncAdminSubscriptions();
   window.clearTimeout(target._closeTimer);
   target.hidden = false;
+  target.querySelector('.editor-scroll-view')?.scrollTo({ top: 0, behavior: 'instant' });
   target.classList.remove('is-open');
   scrim?.classList.add('is-open');
   document.body.classList.add('modal-open');
@@ -813,6 +818,7 @@ async function requestCloseEditor(kind) {
       title: '저장되지 않은 변경사항',
       message: '변경사항을 저장하지 않고 편집 창을 닫을까요?',
       type: 'confirm',
+      destructive: true,
       confirmText: '변경사항 버리기',
       cancelText: '계속 편집'
     });
@@ -1083,7 +1089,36 @@ function ensureEditorScrim() {
 document.addEventListener('DOMContentLoaded', async () => {
   ensureEditorScrim();
   setupAdaptiveGlass(document);
-  setupPublicChrome({ lang: 'kr', page: 'admin', loadSearch: async () => ({items: [], partial: false}) });
+  const requestedTab = new URLSearchParams(location.search).get('tab');
+  if (elements.tabButtons.some(button => button.dataset.adminTab === requestedTab)) state.activeTab = requestedTab;
+  const pageShortcuts = qsa('.site-nav > a').map(link => ({
+    title: link.getAttribute('aria-label'), href: link.getAttribute('href'), icon: link.querySelector('.ph')?.className,
+    category: 'pages', group: '홈페이지'
+  }));
+  setupPublicChrome({ lang: 'kr', page: 'admin', loadSearch() {
+    const items = [...pageShortcuts];
+    if (!elements.dashboardView.hidden) {
+      for (const button of elements.tabButtons) {
+        const url = new URL(location.href);
+        url.searchParams.set('tab', button.dataset.adminTab);
+        items.push({ title: button.textContent.trim(), href: url.pathname + url.search, category: 'admin', group: '관리 메뉴', icon: 'ph ph-shield-check' });
+      }
+    } else if (!elements.loginView.hidden) {
+      items.push({ title: '관리자 로그인', href: '#google-login-button', category: 'admin', group: '관리 메뉴', icon: 'ph ph-lock-key' });
+    }
+    return { items, partial: false };
+  } });
+  qs('[data-search-results]').addEventListener('click', event => {
+    const link = event.target.closest('a');
+    if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    const url = new URL(link.href);
+    if (url.origin !== location.origin || url.pathname !== location.pathname || !url.searchParams.has('tab')) return;
+    event.preventDefault();
+    if (elements.dashboardView.hidden) return;
+    const button = elements.tabButtons.find(item => item.dataset.adminTab === url.searchParams.get('tab'));
+    button?.click();
+    button?.focus({ preventScroll: true });
+  });
   bindEvents();
   renderSetupMessage();
   const previewLink = qs('#admin-preview-link');
@@ -1169,7 +1204,6 @@ function bindEvents() {
   elements.patentExternalCancel?.addEventListener('click', resetPatentExternalEditor);
   elements.patentForm?.addEventListener('keydown', onPatentExternalKeydown);
   qs('#patent-reset')?.addEventListener('click', resetPatentForm);
-  elements.patentList?.addEventListener('click', onPatentListClick);
   elements.patentSearchInput?.addEventListener('input', (event) => { state.patentQuery = event.currentTarget.value; state.patentPage = 1; renderPatentsList(); });
   elements.patentFilterTabs?.addEventListener('click', (event) => {
     const button = event.target.closest('[data-patent-filter]');
@@ -1180,7 +1214,6 @@ function bindEvents() {
   qsa('[data-editor-close]').forEach((button) => button.addEventListener('click', () => requestCloseEditor(button.dataset.editorClose)));
   elements.memberFilterTabs?.addEventListener('click', onMemberFilterClick);
   elements.projectFilterTabs?.addEventListener('click', onProjectFilterClick);
-  elements.publicationFilterTabs?.addEventListener('click', onPublicationFilterClick);
   elements.boardFilterTabs?.addEventListener('click', onBoardFilterClick);
   elements.trashFilterTabs?.addEventListener('click', onTrashFilterClick);
   elements.memberForm?.addEventListener('submit', handleMemberSubmit);
@@ -1231,9 +1264,9 @@ function bindEvents() {
   qs('#member-publication-picker')?.addEventListener('click', onPublicationPickerClick);
   qs('#member-publication-picker')?.addEventListener('input', onPublicationPickerInput);
   elements.publicationMemberPicker?.addEventListener('input', onPublicationPickerInput);
-  elements.memberProjectPicker?.addEventListener('change', () => { qsa('#member-project-picker .project-picker__item').forEach((label) => label.classList.toggle('is-selected', Boolean(label.querySelector('input[data-project-id]')?.checked))); });
   document.addEventListener('pointerdown', (event) => {
     if (!state.openEditorKind) return;
+    if (event.target.closest?.('.record-context-menu')) return;
     if (elements.dialog && !elements.dialog.hidden && elements.dialog.contains(event.target)) return;
     const editor = editorElement(state.openEditorKind);
     if (!editor || editor.hidden) return;
@@ -1241,10 +1274,14 @@ function bindEvents() {
     requestCloseEditor(state.openEditorKind);
   });
   document.addEventListener('keydown', (event) => {
+    if (event.target.closest?.('.record-context-menu')) return;
     if (elements.dialog && !elements.dialog.hidden) {
       if (event.key === 'Escape') {
         event.preventDefault();
         closeDialog(null);
+      } else if (event.key === 'Enter' && !event.isComposing && event.keyCode !== 229 && event.target === elements.dialogInput) {
+        event.preventDefault();
+        submitDialog();
       } else {
         trapFocus(event, elements.dialog);
       }
@@ -1272,14 +1309,20 @@ function bindEvents() {
   qs('#project-reset')?.addEventListener('click', resetProjectForm);
   qs('#publication-reset')?.addEventListener('click', resetPublicationForm);
   qs('#board-reset')?.addEventListener('click', resetBoardForm);
-  elements.memberList?.addEventListener('click', onMemberListClick);
-  elements.projectList?.addEventListener('click', onProjectListClick);
-  elements.publicationList?.addEventListener('click', onPublicationListClick);
-  elements.boardList?.addEventListener('click', onBoardListClick);
-  elements.trashList?.addEventListener('click', onTrashListClick);
+  bindRecordMenus(elements.memberList, 'member', 'members', {
+    edit: loadMemberForm, delete: removeMember, graduate: quickGraduate, restore: quickRestore
+  });
+  bindRecordMenus(elements.projectList, 'project', 'projects', { edit: loadProjectForm, delete: removeProject });
+  bindRecordMenus(elements.publicationList, 'publication', 'publications', { edit: loadPublicationForm, delete: removePublication });
+  bindRecordMenus(elements.patentList, 'patent', 'patents', { edit: loadPatentForm, delete: removePatent });
+  bindRecordMenus(elements.boardList, 'board', 'board', { edit: loadBoardForm, delete: removeBoard });
+  bindRecordMenus(elements.trashList, 'trash', 'trash', { restore: restoreTrash, purge: purgeTrash });
   elements.dialogCancel?.addEventListener('click', () => closeDialog(null));
   elements.dialogConfirm?.addEventListener('click', submitDialog);
-  qsa('[data-dialog-close]').forEach((btn) => btn.addEventListener('click', () => closeDialog(null)));
+  elements.dialog?.addEventListener('cancel', event => {
+    event.preventDefault();
+    closeDialog(null);
+  });
   elements.dialog?.addEventListener('click', (event) => {
     if (event.target === elements.dialog || event.target.closest('[data-dialog-close]')) closeDialog(null);
   });
@@ -1366,7 +1409,7 @@ function updateMemberEducationVisibility() {
   if (elements.memberCoursesNoteField) elements.memberCoursesNoteField.hidden = !isPi;
   const showProjects = memberProjectSectionVisible(group, course, status);
   if (elements.memberRelatedProjectsField) elements.memberRelatedProjectsField.hidden = !showProjects;
-  if (elements.memberProjectPickerLabel) elements.memberProjectPickerLabel.textContent = `${memberProjectPickerTitle(group, course)} (현재 진행 중 과제만)`;
+  if (elements.memberProjectPickerLabel) elements.memberProjectPickerLabel.textContent = memberProjectPickerTitle(group, course);
 }
 
 function renderMemberPublicationPicker(selected = []) {
@@ -1379,7 +1422,7 @@ function renderMemberPublicationPicker(selected = []) {
     const key = item.publicationId || item.id || item.title;
     if (key) selectedMap.set(String(key), item);
   });
-  const searchMarkup = `<label class="publication-picker__search-row"><input type="search" class="publication-picker__search-input" data-publication-picker-search placeholder="논문 제목, 저자, 저널, DOI 검색" value="${escapeHTML(state.memberPublicationQuery)}"></label>`;
+  const searchMarkup = `<label class="publication-picker__search-row"><input type="search" class="publication-picker__search-input" data-publication-picker-search aria-label="연결할 논문 검색" placeholder="논문 제목, 저자, 저널, DOI 검색" value="${escapeHTML(state.memberPublicationQuery)}"></label>`;
   if (!state.publications.length) {
     container.innerHTML = `<p class="muted">등록된 논문이 없습니다. 논문 관리에서 먼저 논문을 추가해주세요.</p>`;
     return;
@@ -1397,16 +1440,10 @@ function renderMemberPublicationPicker(selected = []) {
       <button type="button" class="small-button secondary" data-publication-bulk="clear">전체 해제</button>
     </div>
   `;
-  container.innerHTML = toolbar + groups.map(([year, yearItems]) => `
+  const list = groups.map(([year, yearItems]) => `
     <section class="publication-picker__group">
       <div class="publication-picker__group-title">${escapeHTML(year)}</div>
       <div class="publication-picker__table">
-        <div class="publication-picker__row publication-picker__row--head">
-          <span class="publication-picker__cell publication-picker__cell--info">논문 정보</span>
-          <span class="publication-picker__cell publication-picker__cell--role">제1저자</span>
-          <span class="publication-picker__cell publication-picker__cell--role">공동저자</span>
-          <span class="publication-picker__cell publication-picker__cell--role">교신저자</span>
-        </div>
         ${yearItems.map((pub) => {
           const picked = selectedMap.get(pub.id) || selectedMap.get(pub.title) || {};
           const roles = Array.isArray(picked.roles) ? picked.roles : [];
@@ -1417,15 +1454,16 @@ function renderMemberPublicationPicker(selected = []) {
                 <strong>${escapeHTML(pub.title)}</strong>
                 ${meta ? `<small class="muted">${escapeHTML(meta)}</small>` : ''}
               </div>
-              <label class="publication-picker__cell publication-picker__cell--role publication-picker__check"><input type="checkbox" data-pub-role="first" data-pub-id="${escapeHTML(pub.id)}" aria-label="${escapeHTML(pub.title)} 제1저자" ${roles.includes('first') ? 'checked' : ''}></label>
-              <label class="publication-picker__cell publication-picker__cell--role publication-picker__check"><input type="checkbox" data-pub-role="co" data-pub-id="${escapeHTML(pub.id)}" aria-label="${escapeHTML(pub.title)} 공동저자" ${roles.includes('co') ? 'checked' : ''}></label>
-              <label class="publication-picker__cell publication-picker__cell--role publication-picker__check"><input type="checkbox" data-pub-role="corresponding" data-pub-id="${escapeHTML(pub.id)}" aria-label="${escapeHTML(pub.title)} 교신저자" ${roles.includes('corresponding') ? 'checked' : ''}></label>
+              <label class="publication-picker__cell publication-picker__cell--role publication-picker__check"><input type="checkbox" data-pub-role="first" data-pub-id="${escapeHTML(pub.id)}" aria-label="${escapeHTML(pub.title)} 제1저자" ${roles.includes('first') ? 'checked' : ''}><span aria-hidden="true">제1저자</span></label>
+              <label class="publication-picker__cell publication-picker__cell--role publication-picker__check"><input type="checkbox" data-pub-role="co" data-pub-id="${escapeHTML(pub.id)}" aria-label="${escapeHTML(pub.title)} 공동저자" ${roles.includes('co') ? 'checked' : ''}><span aria-hidden="true">공동저자</span></label>
+              <label class="publication-picker__cell publication-picker__cell--role publication-picker__check"><input type="checkbox" data-pub-role="corresponding" data-pub-id="${escapeHTML(pub.id)}" aria-label="${escapeHTML(pub.title)} 교신저자" ${roles.includes('corresponding') ? 'checked' : ''}><span aria-hidden="true">교신저자</span></label>
             </article>
           `;
         }).join('')}
       </div>
     </section>
   `).join('');
+  container.innerHTML = toolbar + `<div class="member-paper-list" tabindex="0" role="region" aria-label="연결할 논문 목록">${list}</div>`;
   bindPublicationSearchInput(container, '[data-publication-picker-search]', (query) => { state.memberPublicationQuery = query; filterPublicationPicker(container, query); });
   filterPublicationPicker(container, state.memberPublicationQuery);
 }
@@ -1595,9 +1633,9 @@ function renderAdminLoadingState() {
 
 
 function normalizedAdminItems(key, items) {
-  if (key === 'members') return activeItems(useLiveAdminData ? sortMembers(items) : sortMembers(mergeMembers(FALLBACK_MEMBERS, items)));
+  if (key === 'members') return activeItems(useLiveAdminData || localSnapshots.members ? sortMembers(items) : sortMembers(mergeMembers(FALLBACK_MEMBERS, items)));
   if (key === 'projects') return activeItems(useLiveAdminData ? sortProjects(items) : sortProjects(mergeProjects(FALLBACK_PROJECTS, items)));
-  if (key === 'publications') return activeItems(useLiveAdminData ? sortPublications(items) : sortPublications(mergePublications(FALLBACK_PUBLICATIONS, items)));
+  if (key === 'publications') return activeItems(useLiveAdminData || localSnapshots.publications ? sortPublications(items) : sortPublications(mergePublications(FALLBACK_PUBLICATIONS, items)));
   if (key === 'patents') return activeItems(sortPatents(items));
   if (key === 'board') return activeItems(useLiveAdminData ? sortBoardPosts(items) : sortBoardPosts(mergeBoardPosts(FALLBACK_BOARD_POSTS, items)));
   return sortTrashItems(items);
@@ -1829,6 +1867,14 @@ async function moveItemToTrash(itemType, collectionName, item, title) {
   return trashEntry;
 }
 
+function confirmMoveToTrash(label, title) {
+  return openDialog({
+    title: `${label} 휴지통으로 이동할까요?`,
+    message: `“${title}” 항목은 휴지통에서 30일 동안 복원할 수 있습니다.`,
+    type: 'confirm', confirmText: '휴지통으로 이동', destructive: true
+  });
+}
+
 async function restoreTrashItem(item) {
   const payload = item?.payload || null;
   if (!item || !payload) return;
@@ -1861,9 +1907,9 @@ async function permanentlyDeleteTrashItem(item, options = {}) {
 
 const dialogState = { resolve: null, type: 'alert' };
 
-function openDialog({ title = '확인', message = '', inputLabel = '입력', defaultValue = '', type = 'alert', confirmText = '확인', cancelText = '취소' } = {}) {
+function openDialog({ title = '확인', message = '', inputLabel = '입력', defaultValue = '', type = 'alert', confirmText = '확인', cancelText = '취소', destructive = false } = {}) {
   return new Promise((resolve) => {
-    if (!elements.dialog) return resolve(null);
+    if (!elements.dialog || dialogState.resolve) return resolve(null);
     state.dialogReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialogState.resolve = resolve;
     dialogState.type = type;
@@ -1872,40 +1918,37 @@ function openDialog({ title = '확인', message = '', inputLabel = '입력', def
     elements.dialogInputLabel.textContent = inputLabel;
     elements.dialogInput.value = defaultValue;
     elements.dialogInputWrap.hidden = type !== 'prompt';
-    elements.dialogInputWrap.style.display = type === 'prompt' ? '' : 'none';
     elements.dialogCancel.hidden = type === 'alert';
     elements.dialogCancel.textContent = cancelText;
     elements.dialogConfirm.textContent = confirmText;
-    elements.dialogConfirm.classList.toggle('is-danger', /삭제|버리기/.test(`${title} ${confirmText}`));
-    window.clearTimeout(elements.dialog._closeTimer);
+    elements.dialogConfirm.classList.toggle('is-danger', destructive);
+    elements.dialog.setAttribute('role', destructive ? 'alertdialog' : 'dialog');
     elements.dialog.hidden = false;
-    elements.dialog.classList.remove('is-open');
     document.body.classList.add('modal-open');
-    setSpatialOrigin(elements.dialog.querySelector('.admin-dialog__panel'), state.dialogReturnFocus);
+    const initialFocus = type === 'prompt' ? elements.dialogInput : destructive ? elements.dialogCancel : elements.dialogConfirm;
+    initialFocus.setAttribute('autofocus', '');
+    elements.dialog.showModal();
+    initialFocus.removeAttribute('autofocus');
+    initialFocus.focus({ preventScroll: true });
     requestAnimationFrame(() => {
-      elements.dialog.classList.add('is-open');
-      if (type === 'prompt') elements.dialogInput.focus({ preventScroll: true });
-      else elements.dialogConfirm.focus({ preventScroll: true });
+      if (elements.dialog.open) elements.dialog.classList.add('is-open');
     });
   });
 }
 
 
 function closeDialog(result = null) {
-  if (!elements.dialog) return;
+  if (!dialogState.resolve) return;
   elements.dialog.classList.remove('is-open');
   const resolve = dialogState.resolve;
   dialogState.resolve = null;
   const returnFocus = state.dialogReturnFocus;
   state.dialogReturnFocus = null;
-  resolve?.(result);
-  window.clearTimeout(elements.dialog._closeTimer);
-  elements.dialog._closeTimer = window.setTimeout(() => {
-    if (elements.dialog.classList.contains('is-open')) return;
-    elements.dialog.hidden = true;
-    if (!state.openEditorKind) document.body.classList.remove('modal-open');
-    if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
-  }, reducedMotion.matches ? 0 : 160);
+  elements.dialog.close();
+  elements.dialog.hidden = true;
+  if (!state.openEditorKind) document.body.classList.remove('modal-open');
+  if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+  resolve(result);
 }
 
 function submitDialog() {
@@ -1983,10 +2026,8 @@ function onProjectFilterClick(event) {
   state.projectPage = 1;
   renderProjectsList();
 }
-function onPublicationFilterClick(event) {
-  const button = event.target.closest('[data-publication-filter]');
-  if (!button) return;
-  state.publicationFilter = button.dataset.publicationFilter;
+function selectPublicationYear(year) {
+  state.publicationFilter = year;
   state.publicationPage = 1;
   renderPublicationsList();
 }
@@ -2024,10 +2065,66 @@ function clearMemberPhoto() {
   updateFileInputLabel(elements.memberPhotoInput, elements.memberPhotoFileName);
   renderMemberPhotoPreview();
 }
+
+async function downloadPreviewImage(img, file, name) {
+  try {
+    let blob = file;
+    if (!blob) {
+      const response = await fetch(img.currentSrc || img.src);
+      if (!response.ok) throw new Error('Image unavailable');
+      blob = await response.blob();
+    }
+    if (!blob.type.startsWith('image/')) throw new Error('Invalid image type');
+    const extensions = { 'image/jpeg': 'jpg', 'image/svg+xml': 'svg', 'image/x-icon': 'ico' };
+    const extension = extensions[blob.type] || blob.type.slice(6).replace(/[^a-z0-9]/gi, '');
+    const filename = (file?.name || name).replace(/\.[a-z0-9]+$/i, '').replace(/[\\/:*?"<>|]/g, '-');
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${filename}.${extension}`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  } catch {
+    showNotice('이미지를 다운로드할 수 없습니다. 파일이 열리는지 확인해 주세요.', 'warning');
+  }
+}
+
+// Keep file selection and removal in the editor draft. Only its Save button persists them.
+function addAttachmentMenu(preview, { name, input, file, remove }) {
+  const image = preview.querySelector('img');
+  const label = `${name} 메뉴`;
+  const trigger = menuTrigger(label);
+  trigger.classList.add('attachment-menu-trigger');
+  preview.append(trigger);
+  const items = [];
+  if (input) items.push({ label: image ? '파일 교체…' : '파일 선택…', icon: menuIcons.attach, action: () => input.click() });
+  if (image) {
+    items.push({ label: '이미지 다운로드', icon: menuIcons.download, action: () => downloadPreviewImage(image, file, name) });
+    items.push('separator', { label: '첨부에서 제거', icon: menuIcons.trash, action: remove, destructive: true });
+  }
+  const open = (x, y) => openContextMenu({ x, y, trigger, label, items });
+  trigger.addEventListener('click', () => open());
+  preview.oncontextmenu = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.clientX || event.clientY) open(event.clientX, event.clientY);
+    else trigger.click();
+  };
+}
+
 function renderMemberPhotoPreview() {
   const url = state.pendingMemberPreview || (!state.memberPhotoRemoved ? state.editingMember?.photoUrl : '') || '';
   if (!elements.memberPhotoPreview) return;
   elements.memberPhotoPreview.innerHTML = url ? `<img src="${escapeHTML(rootAsset(url, root))}" alt="preview">` : `<span>${escapeHTML(getInitials(state.editingMember?.name || 'GEH'))}</span>`;
+  addAttachmentMenu(elements.memberPhotoPreview, {
+    name: '멤버 사진', input: elements.memberPhotoInput, file: state.pendingMemberFile,
+    remove: () => {
+      clearMemberPhoto();
+      elements.memberPhotoPreview.querySelector('.attachment-menu-trigger')?.focus();
+    }
+  });
 }
 
 function onProjectFigureChange(event) {
@@ -2268,14 +2365,26 @@ function renderBoardImagePreview() {
   if (elements.boardImageRemove) elements.boardImageRemove.disabled = previewUrls.length === 0;
   if (!previewUrls.length) {
     elements.boardImagePreview.innerHTML = '<span>이미지를 선택하면 미리보기가 표시됩니다.</span>';
+    addAttachmentMenu(elements.boardImagePreview, { name: '첨부 이미지', input: elements.boardImageInput });
     updateBoardImageLabel();
     return;
   }
+  elements.boardImagePreview.oncontextmenu = null;
   const names = Array.isArray(state.pendingBoardFiles) && state.pendingBoardFiles.length
     ? state.pendingBoardFiles.map((file) => file.name)
     : previewUrls.map((_, index) => `이미지 ${index + 1}`);
   const gridClass = previewUrls.length > 1 ? ' is-multi' : '';
   elements.boardImagePreview.innerHTML = `<div class="photo-preview-grid${gridClass}">` + previewUrls.map((url, index) => `<figure class="photo-preview-grid__item"><button type="button" class="chrome-icon photo-preview-grid__remove" data-board-preview-remove="${index}" aria-label="이미지 ${index + 1} 삭제"><i class="ph ph-x" aria-hidden="true"></i></button><img src="${escapeHTML(rootAsset(url, root))}" alt="preview ${index + 1}"><figcaption class="photo-preview-grid__caption">${escapeHTML(names[index] || `이미지 ${index + 1}`)}</figcaption></figure>`).join('') + `</div>`;
+  elements.boardImagePreview.querySelectorAll('figure').forEach((figure, index) => {
+    addAttachmentMenu(figure, {
+      name: names[index] || `이미지 ${index + 1}`, file: state.pendingBoardFiles[index],
+      remove: () => {
+        removeBoardImageAt(index);
+        const triggers = elements.boardImagePreview.querySelectorAll('.attachment-menu-trigger');
+        triggers[Math.min(index, triggers.length - 1)]?.focus();
+      }
+    });
+  });
   updateBoardImageLabel();
 }
 
@@ -2679,9 +2788,7 @@ function renderMemberFilterTabs() {
     ['undergrad', '학부연구생'],
     ['alumni', '졸업생']
   ];
-  elements.memberFilterTabs.innerHTML = filters.map(([value, label]) => `
-    <button type="button" class="admin-subtab${state.memberFilter === value ? ' is-active' : ''}" data-member-filter="${escapeHTML(value)}" aria-pressed="${state.memberFilter === value}">${escapeHTML(label)}</button>
-  `).join('');
+  state.memberFilter = renderFilterSegments(elements.memberFilterTabs, 'member', filters, state.memberFilter);
 }
 
 function memberItemMarkup(member) {
@@ -2694,10 +2801,7 @@ function memberItemMarkup(member) {
   ].filter(Boolean).join(' · ');
   return `
     <article class="admin-item-card admin-item-card--member">
-      <div class="admin-item-actions admin-item-actions--corner" aria-label="${escapeHTML(memberDisplayName(member, 'kr'))} 관리 작업">
-        <button type="button" class="small-button admin-icon-action" data-member-action="edit" data-id="${escapeHTML(member.id)}" aria-label="${escapeHTML(memberDisplayName(member, 'kr'))} 수정" title="수정"><i class="ph ph-pencil-simple" aria-hidden="true"></i></button>
-        <button type="button" class="small-button admin-icon-action is-danger" data-member-action="delete" data-id="${escapeHTML(member.id)}" aria-label="${escapeHTML(memberDisplayName(member, 'kr'))} 삭제" title="삭제"><i class="ph ph-trash" aria-hidden="true"></i></button>
-      </div>
+      ${adminRecordMenuButton('member', member.id, memberDisplayName(member, 'kr'))}
       <div class="admin-item-main">
         <div class="admin-member-visual">
           <div class="admin-item-thumb">${member.photoUrl ? `<img src="${escapeHTML(rootAsset(member.photoUrl, root))}" alt="${escapeHTML(member.name)}">` : `<span>${escapeHTML(getInitials(member.name))}</span>`}</div>
@@ -2799,16 +2903,13 @@ function renderMembersList() {
 function renderProjectFilterTabs() {
   const years = [...new Set(state.projects.filter((item) => item.status === 'completed').map((item) => item.year).filter(Boolean))].sort((a, b) => Number(b) - Number(a));
   const filters = [['all', '전체'], ['ongoing', '진행중'], ...years.map((year) => [year, `${year}`])];
-  elements.projectFilterTabs.innerHTML = filters.map(([value, label]) => `<button type="button" class="admin-subtab${state.projectFilter === value ? ' is-active' : ''}" data-project-filter="${escapeHTML(value)}" aria-pressed="${state.projectFilter === value}">${escapeHTML(label)}</button>`).join('');
+  state.projectFilter = renderFilterSegments(elements.projectFilterTabs, 'project', filters, state.projectFilter);
 }
 
 function projectItemMarkup(project) {
   return `
     <article class="admin-item-card admin-item-card--project">
-      <div class="admin-item-actions admin-item-actions--corner" aria-label="${escapeHTML(localizedProjectTitle(project, 'kr'))} 관리 작업">
-        <button type="button" class="small-button admin-icon-action" data-project-action="edit" data-id="${escapeHTML(project.id)}" aria-label="${escapeHTML(localizedProjectTitle(project, 'kr'))} 수정" title="수정"><i class="ph ph-pencil-simple" aria-hidden="true"></i></button>
-        <button type="button" class="small-button admin-icon-action is-danger" data-project-action="delete" data-id="${escapeHTML(project.id)}" aria-label="${escapeHTML(localizedProjectTitle(project, 'kr'))} 삭제" title="삭제"><i class="ph ph-trash" aria-hidden="true"></i></button>
-      </div>
+      ${adminRecordMenuButton('project', project.id, localizedProjectTitle(project, 'kr'))}
       <div class="admin-item-main admin-item-main--single">
         <div class="admin-item-content">
           <div class="card-topline">
@@ -3224,18 +3325,15 @@ async function handlePatentSubmit(event) {
 function renderPatentsList() {
   if (!elements.patentList) return;
   if (renderCollectionReadState('patents')) return;
-  elements.patentFilterTabs.innerHTML = [['all', '전체'], ['granted', '등록'], ['pending', '출원']].map(([value, label]) =>
-    `<button type="button" class="admin-subtab${state.patentFilter === value ? ' is-active' : ''}" data-patent-filter="${value}" aria-pressed="${state.patentFilter === value}">${label}</button>`).join('');
+  const filters = [['all', '전체'], ['granted', '등록'], ['pending', '출원']];
+  state.patentFilter = renderFilterSegments(elements.patentFilterTabs, 'patent', filters, state.patentFilter);
   const filtered = filterPatents(state.patents, state.patentQuery, state.patentFilter);
   const pageData = paginateItems(filtered, state.patentPage);
   state.patentPage = pageData.page;
   elements.patentList.innerHTML = pageData.items.map((item) => {
     const title = patentText(item, 'title');
     return `<article class="admin-item-card admin-item-card--publication">
-      <div class="admin-item-actions admin-item-actions--corner" aria-label="특허 관리 작업">
-        <button type="button" class="small-button admin-icon-action" data-patent-action="edit" data-id="${escapeHTML(item.id)}" aria-label="${escapeHTML(title)} 수정" title="수정"><i class="ph ph-pencil-simple" aria-hidden="true"></i></button>
-        <button type="button" class="small-button admin-icon-action is-danger" data-patent-action="delete" data-id="${escapeHTML(item.id)}" aria-label="${escapeHTML(title)} 삭제" title="삭제"><i class="ph ph-trash" aria-hidden="true"></i></button>
-      </div>
+      ${adminRecordMenuButton('patent', item.id, title)}
       <div class="admin-item-main admin-item-main--single"><div class="admin-item-content">
         <div class="card-topline"><strong>${escapeHTML(title)}</strong><span class="status-pill">${patentStatusLabel(item.status)}</span></div>
         ${item.titleEn ? `<p class="muted">${escapeHTML(item.titleEn)}</p>` : ''}
@@ -3249,17 +3347,9 @@ function renderPatentsList() {
   bindPagination(elements.patentPagination, 'patentPage');
 }
 
-function onPatentListClick(event) {
-  const button = event.target.closest('[data-patent-action]');
-  const item = state.patents.find((entry) => entry.id === button?.dataset.id);
-  if (!item) return;
-  if (button.dataset.patentAction === 'edit') return loadPatentForm(item);
-  if (button.dataset.patentAction === 'delete') return removePatent(item);
-}
-
 async function removePatent(item) {
   const title = patentText(item, 'title');
-  const ok = await openDialog({ title: '특허 삭제', message: `${title} 특허를 휴지통으로 이동할까요?`, type: 'confirm' });
+  const ok = await confirmMoveToTrash('특허를', title);
   if (!ok) return;
   try {
     const trashEntry = await moveItemToTrash('patent', COLLECTIONS.patents, item, title);
@@ -3273,10 +3363,16 @@ async function removePatent(item) {
   }
 }
 
-function renderPublicationFilterTabs() {
-  const years = [...new Set(state.publications.map((item) => item.year).filter(Boolean))].sort((a, b) => Number(b) - Number(a));
-  const filters = [['all', '전체'], ...years.map((year) => [year, `${year}`])];
-  elements.publicationFilterTabs.innerHTML = filters.map(([value, label]) => `<button type="button" class="admin-subtab${state.publicationFilter === value ? ' is-active' : ''}" data-publication-filter="${escapeHTML(value)}" aria-pressed="${state.publicationFilter === value}">${escapeHTML(label)}</button>`).join('');
+let publicationYearRoot;
+function renderPublicationYearControl() {
+  const years = [...new Set(state.publications.filter(item => item.year).map(item => String(item.year)))]
+    .sort((a, b) => Number(b) - Number(a));
+  const items = [{ value: 'all', label: '전체' }, ...years.map(year => ({ value: year, label: year }))];
+  if (!years.includes(state.publicationFilter)) state.publicationFilter = 'all';
+  publicationYearRoot ??= createRoot(elements.publicationYearControl);
+  publicationYearRoot.render(createElement(Select, {
+    id: 'publication-year', items, value: state.publicationFilter, onValueChange: selectPublicationYear
+  }));
 }
 
 function publicationItemMarkup(item) {
@@ -3285,10 +3381,7 @@ function publicationItemMarkup(item) {
   const indexClass = indexing ? indexing.toLowerCase().replace(/[^a-z]+/g, '') : '';
   return `
     <article class="admin-item-card admin-item-card--publication">
-      <div class="admin-item-actions admin-item-actions--corner" aria-label="논문 관리 작업">
-        <button type="button" class="small-button admin-icon-action" data-publication-action="edit" data-id="${escapeHTML(item.id)}" aria-label="${escapeHTML(item.title)} 수정" title="수정"><i class="ph ph-pencil-simple" aria-hidden="true"></i></button>
-        <button type="button" class="small-button admin-icon-action is-danger" data-publication-action="delete" data-id="${escapeHTML(item.id)}" aria-label="${escapeHTML(item.title)} 삭제" title="삭제"><i class="ph ph-trash" aria-hidden="true"></i></button>
-      </div>
+      ${adminRecordMenuButton('publication', item.id, item.title)}
       <div class="admin-item-main admin-item-main--single">
         <div class="admin-item-content">
           <div class="card-topline"><strong>${escapeHTML(item.title)}</strong>${indexing ? `<span class="index-pill ${indexClass ? `index-pill--${escapeHTML(indexClass)}` : ''}">${escapeHTML(indexing)}</span>` : ''}</div>
@@ -3304,7 +3397,7 @@ function publicationItemMarkup(item) {
 function renderPublicationsList() {
   if (!elements.publicationList) return;
   if (renderCollectionReadState('publications')) return;
-  renderPublicationFilterTabs();
+  renderPublicationYearControl();
   const filteredPublications = state.publications.filter((item) => matchesSearch(state.publicationQuery, ...publicationSearchValues(item)));
   if (state.publicationQuery && !filteredPublications.length) {
     elements.publicationList.innerHTML = emptyAdmin(`“${state.publicationQuery}” 검색 결과가 없습니다. 제목, 저자, 저널 또는 DOI를 다시 확인해주세요.`);
@@ -3343,16 +3436,13 @@ function boardAdminFilters() {
 function renderBoardFilterTabs() {
   const filters = boardAdminFilters();
   if (!filters.some(([value]) => value === state.boardFilter)) state.boardFilter = 'all';
-  elements.boardFilterTabs.innerHTML = filters.map(([value, label]) => `<button type="button" class="admin-subtab${state.boardFilter === value ? ' is-active' : ''}" data-board-filter="${escapeHTML(value)}" aria-pressed="${state.boardFilter === value}">${escapeHTML(label)}</button>`).join('');
+  state.boardFilter = renderFilterSegments(elements.boardFilterTabs, 'board', filters, state.boardFilter);
 }
 
 function boardItemMarkup(item) {
   return `
     <article class="admin-item-card admin-item-card--board">
-      <div class="admin-item-actions admin-item-actions--corner" aria-label="${escapeHTML(item.title)} 관리 작업">
-        <button type="button" class="small-button admin-icon-action" data-board-action="edit" data-id="${escapeHTML(item.id)}" aria-label="${escapeHTML(item.title)} 수정" title="수정"><i class="ph ph-pencil-simple" aria-hidden="true"></i></button>
-        <button type="button" class="small-button admin-icon-action is-danger" data-board-action="delete" data-id="${escapeHTML(item.id)}" aria-label="${escapeHTML(item.title)} 삭제" title="삭제"><i class="ph ph-trash" aria-hidden="true"></i></button>
-      </div>
+      ${adminRecordMenuButton('board', item.id, item.title)}
       <div class="admin-item-main">
         <div class="admin-item-thumb">${boardStoredImageUrls(item)[0] ? `<img src="${escapeHTML(rootAsset(boardStoredImageUrls(item)[0], root))}" alt="${escapeHTML(item.title)}">` : `<span>${escapeHTML(boardCategoryLabel(item.category).slice(0,1) || '소')}</span>`}</div>
         <div class="admin-item-content">
@@ -3399,9 +3489,7 @@ function renderTrashFilterTabs() {
     ['patent', '특허'],
     ['board', '게시판']
   ];
-  elements.trashFilterTabs.innerHTML = filters.map(([value, label]) => `
-    <button type="button" class="admin-subtab${state.trashFilter === value ? ' is-active' : ''}" data-trash-filter="${escapeHTML(value)}" aria-pressed="${state.trashFilter === value}">${escapeHTML(label)}</button>
-  `).join('');
+  state.trashFilter = renderFilterSegments(elements.trashFilterTabs, 'trash', filters, state.trashFilter);
 }
 
 function trashItemMarkup(item) {
@@ -3409,10 +3497,7 @@ function trashItemMarkup(item) {
   const purgeAt = String(item.purgeAfterAt || '').slice(0, 10);
   return `
     <article class="admin-item-card admin-item-card--trash">
-      <div class="admin-item-actions admin-item-actions--corner" aria-label="${escapeHTML(trashTitle(item))} 휴지통 작업">
-        <button type="button" class="small-button admin-icon-action" data-trash-action="restore" data-id="${escapeHTML(item.id)}" aria-label="${escapeHTML(trashTitle(item))} 복원" title="복원"><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i></button>
-        <button type="button" class="small-button admin-icon-action is-danger" data-trash-action="purge" data-id="${escapeHTML(item.id)}" aria-label="${escapeHTML(trashTitle(item))} 영구 삭제" title="영구 삭제"><i class="ph ph-trash-simple" aria-hidden="true"></i></button>
-      </div>
+      ${adminRecordMenuButton('trash', item.id, trashTitle(item))}
       <div class="admin-item-main admin-item-main--single">
         <div class="admin-item-content">
           <div class="card-topline">
@@ -3446,48 +3531,50 @@ function renderTrashList() {
 function adminSection(title, content, className = '') { return `<section class="admin-list-section${className ? ` ${escapeHTML(className)}` : ''}"><h3>${escapeHTML(title)}</h3>${content}</section>`; }
 function emptyAdmin(text) { return `<div class="admin-empty" role="status"><strong>표시할 항목이 없습니다.</strong><span>${escapeHTML(text)}</span></div>`; }
 
-function onMemberListClick(event) {
-  const button = event.target.closest('[data-member-action]');
-  if (!button) return;
-  const member = state.members.find((item) => item.id === button.dataset.id);
-  if (!member) return;
-  if (button.dataset.memberAction === 'edit') return loadMemberForm(member);
-  if (button.dataset.memberAction === 'graduate') return quickGraduate(member);
-  if (button.dataset.memberAction === 'restore') return quickRestore(member);
-  if (button.dataset.memberAction === 'delete') return removeMember(member);
-}
-function onProjectListClick(event) {
-  const button = event.target.closest('[data-project-action]');
-  if (!button) return;
-  const project = state.projects.find((item) => item.id === button.dataset.id);
-  if (!project) return;
-  if (button.dataset.projectAction === 'edit') return loadProjectForm(project);
-  if (button.dataset.projectAction === 'delete') return removeProject(project);
-}
-function onPublicationListClick(event) {
-  const button = event.target.closest('[data-publication-action]');
-  if (!button) return;
-  const item = state.publications.find((pub) => pub.id === button.dataset.id);
-  if (!item) return;
-  if (button.dataset.publicationAction === 'edit') return loadPublicationForm(item);
-  if (button.dataset.publicationAction === 'delete') return removePublication(item);
-}
-function onBoardListClick(event) {
-  const button = event.target.closest('[data-board-action]');
-  if (!button) return;
-  const item = state.board.find((entry) => entry.id === button.dataset.id);
-  if (!item) return;
-  if (button.dataset.boardAction === 'edit') return loadBoardForm(item);
-  if (button.dataset.boardAction === 'delete') return removeBoard(item);
+function adminRecordMenuButton(kind, id, title) {
+  return `<div class="admin-item-actions admin-item-actions--corner">
+    <button type="button" class="context-menu-trigger" data-admin-record-menu data-${kind}-action="more"
+      data-id="${escapeHTML(id)}" aria-label="${escapeHTML(title)} 더보기" aria-haspopup="menu"
+      aria-expanded="false" title="더보기">⋯</button>
+  </div>`;
 }
 
-function onTrashListClick(event) {
-  const button = event.target.closest('[data-trash-action]');
-  if (!button) return;
-  const item = state.trash.find((entry) => entry.id === button.dataset.id);
-  if (!item) return;
-  if (button.dataset.trashAction === 'restore') return restoreTrash(item);
-  if (button.dataset.trashAction === 'purge') return purgeTrash(item);
+function bindRecordMenus(list, kind, collection, actions) {
+  if (!list) return;
+  const attribute = `data-${kind}-action`;
+  function open(trigger, x, y) {
+    const record = state[collection].find(item => String(item.id) === trigger.dataset.id);
+    if (!record) return;
+    const inTrash = kind === 'trash';
+    const items = [
+      inTrash
+        ? { label: '복원', icon: menuIcons.restore, action: () => actions.restore(record) }
+        : { label: '수정', icon: menuIcons.edit, action: () => actions.edit(record) },
+      'separator',
+      {
+        label: inTrash ? '영구 삭제…' : '휴지통으로 이동…',
+        icon: menuIcons.trash, destructive: true,
+        action: () => inTrash ? actions.purge(record) : actions.delete(record)
+      }
+    ];
+    openContextMenu({ trigger, x, y, label: trigger.getAttribute('aria-label'), items });
+  }
+  list.addEventListener('click', event => {
+    const button = event.target.closest(`[${attribute}]`);
+    if (!button) return;
+    const action = button.getAttribute(attribute);
+    if (action === 'more') return open(button);
+    const record = state[collection].find(item => String(item.id) === button.dataset.id);
+    if (record && Object.hasOwn(actions, action)) actions[action](record);
+  });
+  list.addEventListener('contextmenu', event => {
+    if (window.getSelection()?.toString() || event.target.closest('a,input,textarea,select,[contenteditable="true"]')) return;
+    const trigger = event.target.closest('.admin-item-card')?.querySelector('[data-admin-record-menu]');
+    if (!trigger) return;
+    event.preventDefault();
+    if (event.clientX || event.clientY) open(trigger, event.clientX, event.clientY);
+    else open(trigger);
+  });
 }
 
 function loadMemberForm(member) {
@@ -3628,7 +3715,7 @@ async function quickRestore(member) {
   showNotice('재학 상태로 변경되었습니다.', 'success');
 }
 async function removeMember(member) {
-  const ok = await openDialog({ title: '멤버 삭제', message: `${memberDisplayName(member)} 멤버를 휴지통으로 이동할까요?`, type: 'confirm' });
+  const ok = await confirmMoveToTrash('멤버를', memberDisplayName(member));
   if (!ok) return;
   try {
     const trashEntry = await moveItemToTrash('member', COLLECTIONS.members, member, memberDisplayName(member));
@@ -3645,7 +3732,7 @@ async function removeMember(member) {
 }
 async function removeProject(project) {
   const title = localizedProjectTitle(project, 'kr');
-  const ok = await openDialog({ title: '과제 삭제', message: `${title} 과제를 휴지통으로 이동할까요?`, type: 'confirm' });
+  const ok = await confirmMoveToTrash('과제를', title);
   if (!ok) return;
   try {
     const trashEntry = await moveItemToTrash('project', COLLECTIONS.projects, project, title);
@@ -3661,7 +3748,7 @@ async function removeProject(project) {
   }
 }
 async function removePublication(item) {
-  const ok = await openDialog({ title: '논문 삭제', message: `${item.title} 논문을 휴지통으로 이동할까요?`, type: 'confirm' });
+  const ok = await confirmMoveToTrash('논문을', item.title);
   if (!ok) return;
   try {
     const trashEntry = await moveItemToTrash('publication', COLLECTIONS.publications, item, item.title);
@@ -3677,7 +3764,7 @@ async function removePublication(item) {
   }
 }
 async function removeBoard(item) {
-  const ok = await openDialog({ title: '게시글 삭제', message: `${item.title} 항목을 휴지통으로 이동할까요?`, type: 'confirm' });
+  const ok = await confirmMoveToTrash('게시글을', item.title);
   if (!ok) return;
   try {
     const trashEntry = await moveItemToTrash('board', COLLECTIONS.board, item, item.title);
@@ -3709,7 +3796,11 @@ async function restoreTrash(item) {
 }
 
 async function purgeTrash(item) {
-  const ok = await openDialog({ title: '영구 삭제', message: `${trashTitle(item)} 항목을 영구 삭제할까요? 되돌릴 수 없습니다.`, type: 'confirm', confirmText: '영구 삭제' });
+  const ok = await openDialog({
+    title: '이 항목을 영구 삭제할까요?',
+    message: `“${trashTitle(item)}” 항목을 삭제하면 복원할 수 없습니다.`,
+    type: 'confirm', confirmText: '영구 삭제', destructive: true
+  });
   if (!ok) return;
   try {
     await permanentlyDeleteTrashItem(item);

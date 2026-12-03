@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-nav-position="left">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,7 +11,7 @@
   <script>try{var gehTheme=localStorage.getItem('geh-theme');document.documentElement.dataset.theme=gehTheme==='light'||gehTheme==='dark'?gehTheme:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.style.colorScheme=document.documentElement.dataset.theme}catch(e){document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}</script>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-  <script>try{var gehText=Number(localStorage.getItem('geh-text-size'));if([100,125,150,175,200].includes(gehText)){document.documentElement.dataset.textSize=String(gehText);document.documentElement.style.setProperty('--reading-scale',String(gehText/100))}}catch(e){}</script>
+  <script>try{if(localStorage.getItem('geh-sidebar-collapsed')==='true'){document.documentElement.dataset.sidebarCollapsed='true'}var gehText=Number(localStorage.getItem('geh-text-size'));if([100,125,150,175,200].includes(gehText)){document.documentElement.dataset.textSize=String(gehText);document.documentElement.style.setProperty('--reading-scale',String(gehText/100))}}catch(e){}</script>
   <title>Board | Greenhouse &amp; Environmental Horticulture Lab</title>
   <meta name="description" content="News, conferences, workshops, lab equipment lists, and other updates from the Greenhouse &amp; Environmental Horticulture Lab (GEH Lab) at Chungnam National University.">
   <meta name="robots" content="noindex,follow">
@@ -19,6 +19,7 @@
   <script>document.documentElement.classList.add('js');window.GEH_BOOT_TIMEOUT=window.setTimeout(function(){document.documentElement.classList.add('js-fallback')},3000);</script>
   <link rel="stylesheet" href="../assets/css/styles.css?v=142">
   <link rel="stylesheet" href="../assets/css/redesign.css">
+  <link rel="stylesheet" href="../assets/css/sidebar.css">
 </head>
 <body id="geh-site" class="public-body design-c" data-page="board" data-lang="en" data-root="..">
 <div class="site-shell">
@@ -26,20 +27,33 @@
   <a href="index.html" class="brand" aria-label="GEH Lab"><span class="brand-mark"><img data-logo-asset="assets/images/logos/geh-logo-ui.webp" src="../assets/images/logos/geh-logo-ui.webp" alt="GEH Lab" width="42" height="42"></span><span class="brand-text"><strong>GEH Lab</strong></span></a>
   <div class="dock-shell">
   <button class="menu-toggle" type="button" aria-label="All pages" aria-expanded="false" data-menu-toggle><i class="ph ph-squares-four" aria-hidden="true"></i></button>
+  <button class="chrome-icon search-trigger" type="button" data-global-search-toggle aria-haspopup="dialog" aria-label="Search site" aria-expanded="false" aria-controls="global-search"><svg class="chrome-search-glyph" aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="14" cy="14" r="10"/><path d="m21.1 21.1 6.9 6.9"/></svg></button>
   <nav class="site-nav" data-nav-panel>
     <a href="index.html" data-nav-page="home" aria-label="Home"><i class="ph ph-house" aria-hidden="true"></i><span class="nav-label">Home</span></a>
     <a href="members.html" data-nav-page="members" aria-label="Members"><i class="ph ph-users" aria-hidden="true"></i><span class="nav-label">Members</span></a>
     <a href="projects.html" data-nav-page="projects" aria-label="Projects"><i class="ph ph-flask" aria-hidden="true"></i><span class="nav-label">Projects</span></a>
     <a href="publications.html" data-nav-page="publications" aria-label="Publications"><i class="ph ph-book-open" aria-hidden="true"></i><span class="nav-label">Publications</span></a>
     <a href="patents.html" data-nav-page="patents" aria-label="Patents"><i class="ph ph-seal-check" aria-hidden="true"></i><span class="nav-label">Patents</span></a>
-    <a href="news.html" data-nav-page="board" aria-label="Board"><i class="ph ph-newspaper" aria-hidden="true"></i><span class="nav-label">Board</span></a>
+    <a href="news.html" data-nav-page="board" aria-current="page" aria-label="Board"><i class="ph ph-newspaper" aria-hidden="true"></i><span class="nav-label">Board</span></a>
     <a href="contact.html" data-nav-page="contact" aria-label="Contact"><i class="ph ph-map-pin" aria-hidden="true"></i><span class="nav-label">Contact</span></a>
   </nav>
-  <button class="chrome-icon search-trigger" type="button" data-global-search-toggle aria-label="Search site" aria-expanded="false" aria-controls="global-search"><i class="ph ph-magnifying-glass" aria-hidden="true"></i></button>
   </div>
-  <a class="header-language" href="../board.html" lang="ko" hreflang="ko" rel="alternate" aria-label="한국어로 보기">한국어</a>
+  <div class="workspace-location" role="group" aria-label="Current page, Board">
+    <div class="page-history glass-action-group" role="group" aria-label="Page history">
+      <button type="button" data-history-direction="back" aria-label="Back" title="Back" disabled></button>
+      <button type="button" data-history-direction="forward" aria-label="Forward" title="Forward" disabled></button>
+    </div>
+    <span class="workspace-page-name">Board</span>
+  </div>
+  <script src="../assets/js/page-history.js"></script>
   <div class="site-utilities">
-    <button class="chrome-icon preferences-trigger" type="button" data-preferences-toggle aria-label="Display settings" aria-expanded="false" aria-controls="site-preferences"><i class="ph ph-sliders-horizontal" aria-hidden="true"></i></button>
+    <div class="header-tools lg-toolbar-group glass-action-group" role="toolbar" aria-label="Lab links and preferences">
+      <button class="chrome-icon search-trigger lg-toolbar-item" type="button" data-mobile-search-toggle aria-haspopup="dialog" aria-label="Search site" aria-expanded="false" aria-controls="global-search"><svg class="chrome-search-glyph" aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="14" cy="14" r="10"/><path d="m21.1 21.1 6.9 6.9"/></svg></button>
+      <a class="lg-toolbar-item" draggable="false" href="https://www.youtube.com/channel/UCm8LNOlblBcd1Giwsm6R_aw/" data-header-youtube target="_blank" rel="noopener noreferrer" title="Lab YouTube (opens in a new tab)" aria-label="Lab YouTube (opens in a new tab)"><span class="utility-youtube-mark" aria-hidden="true"></span><span class="utility-label">YouTube</span></a>
+      <a class="lg-toolbar-item" draggable="false" href="https://plant-analyzer-dun.vercel.app/mainhome_en" data-header-analyzer target="_blank" rel="noopener noreferrer" title="Plant Analyzer (opens in a new tab)" aria-label="Plant Analyzer (opens in a new tab)"><i class="ph ph-plant" aria-hidden="true"></i><span class="utility-label">Analyzer</span></a>
+      <a class="header-language lg-toolbar-item" draggable="false" href="../board.html" lang="ko" hreflang="ko" rel="alternate" aria-label="한국어로 보기">KO</a>
+      <button class="chrome-icon preferences-trigger lg-toolbar-item" type="button" data-preferences-toggle aria-label="Display settings (System)" title="Display settings (System)" aria-expanded="false" aria-controls="site-preferences"><span class="utility-theme-mark" aria-hidden="true"></span><svg class="mobile-tools-icon" aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 10h5m6 0h11M5 22h13m6 0h3"/><circle cx="13" cy="10" r="3"/><circle cx="21" cy="22" r="3"/></svg></button>
+    </div>
     <section id="site-preferences" class="chrome-popover" data-preferences-panel hidden aria-label="Display settings">
       
       <h2>Appearance</h2><div class="theme-options">
@@ -57,24 +71,31 @@
       </div>
     </section>
   </div>
-  <section class="global-search chrome-popover" id="global-search" data-global-search hidden aria-label="Site search">
-    <form role="search"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input type="search" aria-label="Search people and research" placeholder="Search people and research" autocomplete="off"><button type="button" class="chrome-icon" data-search-close aria-label="Close search"><i class="ph ph-x" aria-hidden="true"></i></button></form>
-    <p class="search-status" data-search-status role="status"></p><div class="global-search-results" data-search-results></div>
-  </section>
 </header>
 <main>
 <section class="page-hero" id="board-page"><div class="page-hero-card page-hero-card--overview reveal"><span class="eyebrow">BOARD</span><h1>Board</h1><div class="page-hero-meta"><span id="board-summary"></span><span id="page-updated"></span></div></div></section>
 <section class="page-section container board-tab-section">
   <div class="board-tabs" id="board-tablist" role="tablist" aria-label="Board categories">
     <button type="button" class="board-tab is-active" data-board-tab="all">All</button>
-    <button type="button" class="board-tab" data-board-tab="other">Articles</button>
+    <button type="button" class="board-tab" data-board-tab="other">News &amp; articles</button>
     <button type="button" class="board-tab" data-board-tab="conference">Conference</button>
     <button type="button" class="board-tab" data-board-tab="workshop">Workshop</button>
     <button type="button" class="board-tab" data-board-tab="equipment">Lab equipment list</button>
   </div>
   <div class="section-header reveal board-section-head">
-    <div><span class="eyebrow" id="board-tab-eyebrow">BOARD</span><h2 id="board-tab-title">All board posts</h2></div>
-    <div class="board-section-actions"><button type="button" class="board-sort-label" data-board-sort><i class="ph ph-sort-descending" aria-hidden="true"></i><span data-board-sort-label>Newest first</span></button></div>
+    <div><h2 id="board-tab-title">All board posts</h2><span class="board-search-count" role="status" data-board-search-count></span></div>
+    <div class="board-section-actions board-toolbar" role="toolbar" aria-label="Board tools">
+      <div class="board-toolbar-search">
+        <label for="board-post-search" aria-hidden="true"><i class="ph ph-magnifying-glass"></i></label>
+        <input type="search" id="board-post-search" data-board-search aria-label="Search titles and descriptions" aria-controls="board-tab-grid" placeholder="Search posts" autocomplete="off">
+        <button type="button" data-board-search-clear aria-label="Clear search" hidden><i class="ph ph-x-circle" aria-hidden="true"></i></button>
+      </div>
+      <button type="button" class="board-sort-label" data-board-sort><i class="ph ph-sort-descending" aria-hidden="true"></i><span data-board-sort-label>Newest first</span></button>
+      <div class="board-view-switch" role="group" aria-label="Board view">
+        <button type="button" class="board-view-button is-active" data-board-view="grid" aria-pressed="true" title="Grid view"><i class="ph ph-grid-four" aria-hidden="true"></i><span class="sr-only">Grid view</span></button>
+        <button type="button" class="board-view-button" data-board-view="list" aria-pressed="false" title="List view"><i class="ph ph-list-bullets" aria-hidden="true"></i><span class="sr-only">List view</span></button>
+      </div>
+    </div>
   </div>
   <div class="board-grid" id="board-tab-grid"></div>
 </section>
@@ -92,4 +113,24 @@
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
 </script>
 <script vite-ignore defer src="/_vercel/insights/script.js"></script>
+<dialog class="site-search-dialog" id="global-search" data-global-search aria-label="Search GEH Lab">
+  <form class="site-search-field" role="search">
+    <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+    <input type="search" data-global-search-input aria-label="Search GEH Lab" placeholder="Search GEH Lab" autocomplete="off" enterkeyhint="search">
+    <button type="button" data-search-clear aria-label="Clear search text" hidden><i class="ph ph-x-circle" aria-hidden="true"></i></button>
+    <button type="button" data-search-close aria-label="Close search"><kbd>Esc</kbd><i class="ph ph-x" aria-hidden="true"></i></button>
+  </form>
+  <div class="site-search-panel">
+    <p class="site-search-status" data-search-status role="status"></p>
+    <div class="site-search-results" data-search-results></div>
+    <div class="site-search-filters" role="group" aria-label="Filter search results">
+      <button type="button" data-search-filter="all" aria-pressed="true">All</button>
+      <button type="button" data-search-filter="members" aria-pressed="false">Members</button>
+      <button type="button" data-search-filter="projects" aria-pressed="false">Projects</button>
+      <button type="button" data-search-filter="publications" aria-pressed="false">Publications</button>
+      <button type="button" data-search-filter="patents" aria-pressed="false">Patents</button>
+      <button type="button" data-search-filter="board" aria-pressed="false">Board</button>
+    </div>
+  </div>
+</dialog>
 </body></html>

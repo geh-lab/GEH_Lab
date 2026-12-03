@@ -5047,10 +5047,26 @@ article#member-editor-card::before,
   justify-content: center;
   font-size:calc(1rem * var(--reading-scale,1));
   line-height: 1;
-  transition: transform .18s ease;
 }
 .publication-abstract[open] .publication-abstract__icon {
   transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .publication-abstract__icon { transition: transform .18s ease-out; }
+  @supports selector(details::details-content) and (transition-behavior: allow-discrete) {
+    details.publication-abstract::details-content {
+      display: grid;
+      grid-template-rows: minmax(0, 0fr);
+      overflow: clip;
+      opacity: 0;
+      transition: grid-template-rows .22s cubic-bezier(.2,.75,.25,1), opacity .18s ease-out,
+        content-visibility .22s allow-discrete;
+    }
+    details.publication-abstract[open]::details-content {
+      grid-template-rows: minmax(0, 1fr);
+      opacity: 1;
+    }
+  }
 }
 .publication-abstract__content {
   padding-top: .7rem;
@@ -7396,6 +7412,27 @@ article#member-editor-card::before,
   position: relative;
 }
 
+.member-related-paper .member-publication-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+.member-related-paper .member-publication-topline > .member-publication-meta {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.member-related-paper .member-publication-topline > .context-menu-trigger {
+  position: static;
+  flex: none;
+}
+.member-publication-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+}
+
 .member-publication-item--linked {
   padding-top: 1rem;
   padding-right: 5.3rem;
@@ -7405,6 +7442,10 @@ article#member-editor-card::before,
   position: absolute;
   top: .72rem;
   right: .78rem;
+}
+
+.member-publication-item--linked .member-publication-link,
+.member-related-paper .member-publication-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -7417,6 +7458,8 @@ article#member-editor-card::before,
   line-height: 1;
   text-decoration: none;
 }
+
+.member-related-paper .member-publication-link { margin-inline-start: auto; }
 
 /* Media/link facts belong beside the board category on the home summary. */
 .home-news-card__topline {
@@ -7432,7 +7475,7 @@ article#member-editor-card::before,
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .member-publication-item--linked .member-publication-link:hover {
+  :is(.member-publication-item--linked, .member-related-paper) .member-publication-link:hover {
     border-color: rgba(10, 108, 255, .3);
     background: rgba(10, 108, 255, .11);
   }

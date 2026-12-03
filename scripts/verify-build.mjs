@@ -114,6 +114,37 @@ if (oldProfilePages.length) missing.push(`independent profile pages still emitte
 
 for (const entry of entries) {
   const html = await readFile(new URL(entry, root), 'utf8');
+  if (coreEntries.includes(entry)) {
+    const elements = markupElements(html);
+    const locationGroup = elements.find(element => element.classes.has('workspace-location'));
+    const history = elements.find(element => element.classes.has('page-history'));
+    const directions = elements.filter(element => element.parent === history).map(element => element.attributes['data-history-direction']);
+    if (!locationGroup || history?.parent !== locationGroup || directions.join(',') !== 'back,forward'
+      || !elements.some(element => element.classes.has('workspace-page-name') && element.parent === locationGroup)) {
+      missing.push(`${entry} -> page name and history controls must be present on first paint`);
+    }
+    const dock = elements.find(element => element.classes.has('mobile-tabs'));
+    const content = elements.find(element => element.classes.has('site-shell'));
+    const page = elements.find(element => element.tag === 'body')?.attributes['data-page'];
+    const expectedTab = ['home', 'members', 'publications'].includes(page) ? page : 'more';
+    const selected = elements.filter(element => element.parent?.classes.has('mobile-tab-bar') && 'data-tab-selected' in element.attributes);
+    if (!dock || elements.indexOf(dock) >= elements.indexOf(content) || selected.length !== 1 || selected[0].attributes['data-mobile-tab'] !== expectedTab) {
+      missing.push(`${entry} -> the mobile dock and current tab must be visible in the initial markup before page content`);
+    }
+    const dialogs = elements.filter(element => 'data-global-search' in element.attributes);
+    const triggers = elements.filter(element => 'data-global-search-toggle' in element.attributes);
+    const dialog = dialogs[0];
+    if (dialogs.length !== 1 || dialog.tag !== 'dialog' || dialog.parent?.tag !== 'body'
+      || triggers.length !== 1 || triggers[0].attributes['aria-controls'] !== dialog.attributes.id) {
+      missing.push(`${entry} -> sidebar search must open one page-level dialog`);
+    }
+    const mobileSearch = elements.find(element => element.parent?.classes.has('header-tools') && 'data-mobile-search-toggle' in element.attributes);
+    const toolsIcon = elements.find(element => element.classes.has('mobile-tools-icon') && element.parent && 'data-preferences-toggle' in element.parent.attributes);
+    const searchIcon = elements.find(element => element.tag === 'svg' && element.parent === mobileSearch);
+    if (!mobileSearch || mobileSearch.attributes['aria-controls'] !== dialog?.attributes.id || toolsIcon?.tag !== 'svg' || !searchIcon) {
+      missing.push(`${entry} -> mobile toolbar search and tools icons must be present before startup`);
+    }
+  }
   if (coreEntries.includes(entry) && entry !== 'admin.html') {
     const scripts = Array.from(html.matchAll(/<script\b[^>]*\btype=["']module["'][^>]*\bsrc=["']([^"']+)["'][^>]*>/g), match => match[1]);
     if (!scripts.some(source => /\/assets\/public-entry-[^/]+\.js$/.test(source))) {

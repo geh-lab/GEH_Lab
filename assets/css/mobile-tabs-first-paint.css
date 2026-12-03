@@ -1,0 +1,25 @@
+@media (max-width:980px) {
+  #geh-site .mobile-tab-bar [data-mobile-tab-glyph] {
+    display:block; width:22px; height:22px; margin-block:1px; flex:none;
+  }
+  #geh-site .mobile-tab-bar [data-glyph-variant="fill"],
+  #geh-site .mobile-tab-bar > [data-tab-selected] [data-glyph-variant="regular"] { display:none; }
+  #geh-site .mobile-tab-bar > [data-tab-selected] [data-glyph-variant="fill"] { display:inline; }
+  #geh-site .mobile-tabs:has(:popover-open) .mobile-tab-bar [data-glyph-variant="fill"] { display:none; }
+  #geh-site .mobile-tabs:has(:popover-open) .mobile-tab-bar [data-glyph-variant="regular"] { display:inline; }
+  /* Match the settled thumb before the interactive glass has been measured. */
+  #geh-site .mobile-tab-bar:not([data-segment-ready]) > [data-tab-selected],
+  #geh-site .mobile-tabs:where(:has(:popover-open)) .mobile-tab-bar > [data-mobile-tab="more"] {
+    color:var(--tab-ink); background:var(--nav-selection);
+  }
+  #geh-site .mobile-tabs:has(:popover-open) .mobile-tab-bar > [data-tab-selected]:not([data-mobile-tab="more"]) {
+    color:var(--tab-ink); background:transparent; box-shadow:none;
+  }
+  /* The native popover also opens while the navigation script is loading. */
+  #geh-site #mobile-more-pages[popover]:popover-open {
+    display:grid; visibility:visible; pointer-events:auto; opacity:1; transform:none; transition-delay:0s;
+    position:fixed; inset:auto; margin:0;
+    right:max(10px,env(safe-area-inset-right),calc((100vw - min(500px,390px * var(--reading-scale,1))) / 2));
+    bottom:calc(var(--mobile-tab-bottom) + var(--mobile-tab-height) + 9px);
+  }
+}

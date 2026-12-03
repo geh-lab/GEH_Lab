@@ -340,7 +340,10 @@ export function ensureMemberLoadingMarkup(html, lang) {
   const configPattern = /\s*<script\b[^>]*\bsrc=["'][^"']*firebase-config\.js(?:\?[^"']*)?["'][^>]*>\s*<\/script>/g;
   const configScripts = html.match(configPattern) || [];
   if (configScripts.length !== 1) throw new Error(`${lang}: expected one Firebase configuration script`);
-  const configScript = configScripts[0].trim();
+  // Keep configuration ahead of the entry module in the deferred script queue
+  // while allowing the header and mobile tabs to paint during the download.
+  const sourceConfig = configScripts[0].trim();
+  const configScript = /\bdefer\b/i.test(sourceConfig) ? sourceConfig : sourceConfig.replace('<script', '<script defer');
   html = html.replace(configPattern, '')
     .replace(/\s*<!-- Hide the build-time roster before the first paint; no-JS keeps the static roster\. -->/g, '')
     .replace(/\s*<script\b[^>]*>([\s\S]*?)<\/script>/g, (script, body) => body.includes('window.GEH_BOOT_TIMEOUT=') ? '' : script)

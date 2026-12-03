@@ -94,7 +94,7 @@ const LOCAL_PREFIX = 'geh-local-collection:';
 const LOCAL_AUTH_EVENT = 'geh-local-auth-change';
 const LOCAL_COLLECTION_EVENT = 'geh-local-collection-change';
 const localSubscribers = new Map();
-const previewCollections = new Map();
+const previewCollections = new Map(isLocalAdminPreview ? Object.entries(window.GEH_LOCAL_SNAPSHOTS || {}) : []);
 
 function localStorageSafe() {
   try {

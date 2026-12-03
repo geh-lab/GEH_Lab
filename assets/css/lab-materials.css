@@ -1,0 +1,194 @@
+/* A quiet reading surface keeps the lab photography and navigation distinct. */
+#geh-site.public-body {
+  --lab-paper:#fff;
+  --lab-panel:#f3f2f1;
+  --tab-surface:rgb(255 255 255 / .98);
+  --tab-selection:rgb(52 48 39 / .115);
+  --tab-ink:#0b1015;
+  --nav-glass:rgb(255 255 255 / .57);
+  --nav-selection:var(--tab-selection);
+  --nav-outline:rgb(44 44 44 / .18);
+  --nav-glint:rgb(255 255 255 / .88);
+  --nav-inner-edge:rgb(255 255 255 / .50);
+  --nav-shadow:rgb(32 32 32 / .13);
+  --rail-glass:rgb(249 255 252 / .35);
+  --drawer-glass:rgb(247 253 251 / .71);
+  --rail-control:rgb(249 255 255 / .32);
+  --rail-rim:rgb(255 255 255 / .81);
+  --rail-highlight:rgb(255 255 255 / .42);
+  --rail-shade:rgb(97 146 161 / .10);
+  --rail-shadow:rgb(28 63 71 / .16);
+  --lab-ink:#0a0a0a;
+  --lab-secondary:#64646a;
+  --segment-track:rgb(255 255 255 / .66);
+  --window-paper:#fbfbfb; --window-glass:rgb(255 255 255 / .63);
+  --window-field:rgb(255 255 255 / .69); --popup-ink:#111419; --popup-muted:#2f353b;
+  --window-section:rgb(255 255 255 / .27); --window-item:rgb(255 255 255 / .34);
+  --window-rim:rgb(255 255 255 / .76); --window-shadow:rgb(20 20 20 / .18);
+  --window-scrim:rgb(0 0 0 / .16);
+  --lab-blue:#0076cc;
+  --lab-stroke:rgb(28 38 32 / .12);
+  --lab-row:rgb(43 52 48 / .08);
+  --text:var(--lab-ink);
+  --muted:var(--lab-secondary);
+  background:radial-gradient(ellipse at top right, rgb(173 197 177 / .12), transparent 52%),var(--lab-paper);
+}
+:root[data-theme="dark"] #geh-site.public-body {
+  --lab-paper:#101110;
+  --lab-panel:#282928;
+  --tab-surface:rgb(27 28 30 / .84);
+  --tab-selection:rgb(255 255 255 / .19);
+  --tab-ink:#fff;
+  --nav-glass:rgb(34 34 34 / .68);
+  --nav-selection:rgb(255 255 255 / .08);
+  --nav-outline:rgb(247 247 247 / .20);
+  --nav-glint:rgb(255 255 255 / .32);
+  --nav-inner-edge:rgb(255 255 255 / .09);
+  --nav-shadow:rgb(0 0 0 / .32);
+  --rail-glass:rgb(15 34 39 / .47);
+  --drawer-glass:rgb(15 29 32 / .74);
+  --rail-control:rgb(137 180 189 / .15);
+  --rail-rim:rgb(211 240 248 / .36);
+  --rail-highlight:rgb(214 241 247 / .13);
+  --rail-shade:rgb(8 28 38 / .17);
+  --rail-shadow:rgb(1 13 18 / .36);
+  --lab-ink:#f3f4f2;
+  --lab-secondary:#bac2bc;
+  --segment-track:rgb(21 21 22 / .57);
+  --window-paper:#242426; --window-glass:rgb(25 25 28 / .67);
+  --window-field:rgb(15 15 18 / .75); --popup-ink:#fff; --popup-muted:#f0f0f2;
+  --window-section:rgb(37 37 39 / .33); --window-item:rgb(64 64 67 / .36);
+  --window-rim:rgb(255 255 255 / .26); --window-shadow:rgb(0 0 0 / .36);
+  --window-scrim:rgb(0 0 0 / .25);
+  --lab-blue:#7bbcff;
+  --lab-stroke:rgb(223 231 223 / .15);
+  --lab-row:rgb(235 240 234 / .10);
+}
+/* Native frosting can show sharper page text beneath a large reading window. */
+#geh-site.public-body :is(.site-search-panel,.site-modal__dialog)[data-liquid-glass="native"] {
+  --window-glass:color-mix(in srgb,var(--window-paper) 80%,transparent);
+}
+#geh-site.public-body .hero .hero-backdrop::after {
+  content:""; position:absolute; inset:0; display:block !important; pointer-events:none;
+  background:linear-gradient(90deg,rgb(7 19 14 / .62),rgb(7 19 14 / .19) 66%,rgb(7 19 14 / .08)) !important;
+}
+#geh-site.public-body #site-preferences {
+  --glass-fill:var(--detail-popup-fill);
+  --glass-tint:var(--lab-panel); --text:var(--lab-ink); --muted:var(--lab-secondary);
+  --glass-border:var(--lab-stroke); --glass-edge:transparent; text-shadow:none;
+}
+#geh-site.public-body #site-preferences .theme-options {
+  gap:3px; padding:3px; border-radius:15px; background:var(--lab-row);
+}
+#geh-site.public-body #site-preferences .theme-options button {
+  --glass-border:transparent; --glass-edge:transparent; --glass-light:transparent; --glass-fill:transparent;
+  min-height:48px; border-radius:12px; font-weight:550; gap:3px; padding:6px 4px;
+  border-color:transparent !important; box-shadow:none !important;
+}
+#geh-site.public-body #site-preferences .theme-options button[aria-pressed="true"] {
+  --glass-fill:var(--lab-paper); --glass-tint:var(--lab-paper); --glass-border:var(--lab-stroke);
+  color:var(--lab-ink); box-shadow:0 1px 3px rgb(0 0 0 / .12) !important;
+}
+/* One composited pane for the rail. Only the small controls need shaped refraction maps. */
+:root[data-nav-position="left"] #geh-site.public-body .site-header :is(.dock-shell,.site-nav.is-open) {
+  --glass-tint:var(--lab-panel); --glass-fill:var(--rail-glass);
+  --glass-light:var(--rail-highlight); --glass-shade:var(--rail-shade);
+  --glass-border:var(--rail-rim); --glass-edge:var(--rail-rim); --glass-shadow:var(--rail-shadow);
+  --glass-backdrop:blur(12px); --glass-saturation:1.38;
+}
+:root[data-nav-position="left"] #geh-site.public-body .site-header :is(.menu-toggle,.search-trigger) {
+  --glass-backdrop:initial; --glass-tint:var(--lab-panel); --glass-fill:var(--rail-control);
+  --glass-blur:1.5; --glass-light:var(--rail-highlight); --glass-shade:var(--rail-shade);
+  --glass-border:var(--rail-rim); --glass-edge:var(--rail-rim); --glass-shadow:var(--rail-shadow);
+  border:1px solid var(--rail-rim); color:var(--lab-ink) !important;
+}
+:root[data-nav-position="left"] #geh-site.public-body .site-header :is(.menu-toggle,.search-trigger).liquid-glass {
+  background:transparent !important;
+  box-shadow:0 2px 7px var(--glass-shadow),inset 0 -1px 1px var(--rail-shade) !important;
+}
+@media (min-width:981px) {
+  :root[data-nav-position="left"] #geh-site.public-body .site-header .dock-shell {
+    --glass-backdrop:none;
+    --rail-control:var(--nav-glass); --rail-shade:transparent; --rail-highlight:var(--nav-inner-edge);
+    --rail-shadow:var(--nav-shadow); --glass-inner-shadow:var(--nav-outline); --glass-hover-glint:var(--nav-inner-edge);
+    color:var(--tab-ink) !important; text-shadow:none !important;
+    background:linear-gradient(var(--nav-glass),var(--nav-glass)),var(--lab-paper) !important;
+    border:0 !important; border-inline-end:1px solid var(--nav-outline) !important;
+    border-radius:0 !important; box-shadow:none !important;
+  }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header .dock-shell::before {
+    content:none !important; display:none !important;
+  }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header .brand-mark {
+    --glass-edge:var(--nav-outline); --glass-shadow:var(--nav-shadow);
+  }
+  :root[data-nav-position="left"][data-sidebar-collapsed="true"] #geh-site.public-body .site-header > .brand {
+    position:fixed; z-index:2; top:16px; left:calc((var(--sidebar-size) - var(--header-hit-size)) / 2);
+    width:var(--header-hit-size) !important; height:var(--header-hit-size) !important;
+    justify-content:center; padding:0; border:0 !important; background:transparent !important; box-shadow:none !important;
+  }
+  :root[data-nav-position="left"][data-sidebar-collapsed="true"] #geh-site.public-body .site-header > .brand::before,
+  :root[data-nav-position="left"][data-sidebar-collapsed="true"] #geh-site.public-body .brand-text { display:none !important; }
+  :root[data-nav-position="left"][data-sidebar-collapsed="true"] #geh-site.public-body .site-header .dock-shell {
+    padding-top:calc(16px + var(--header-hit-size) + 10px);
+  }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header .dock-shell :is(.menu-toggle,.search-trigger) {
+    --rail-rim:var(--nav-outline); --glass-edge:var(--nav-inner-edge);
+    --glass-saturation:1; color:var(--tab-ink) !important;
+    box-shadow:none !important;
+  }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header .site-nav > a {
+    color:var(--tab-ink) !important; text-shadow:none !important; border-radius:8px !important;
+  }
+  :root[data-nav-position="left"] #geh-site.public-body .site-nav > a .ph { color:inherit; }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header :is(.brand,.dock-shell a,.dock-shell button):focus-visible {
+    outline:2px solid var(--tab-ink) !important; outline-offset:-2px;
+  }
+  :root[data-nav-position="left"]:not([data-sidebar-collapsed="true"]) #geh-site.public-body .site-header > .brand {
+    position:fixed; top:16px; left:14px; z-index:2;
+    width:calc(var(--sidebar-size) - var(--header-hit-size) - var(--header-hit-size) - 38px) !important;
+    height:var(--header-hit-size) !important; min-height:var(--header-hit-size) !important;
+    gap:7px; padding:0; border-color:transparent !important; background:transparent !important;
+    color:var(--lab-ink) !important; text-shadow:none; box-shadow:none !important;
+  }
+  :root[data-nav-position="left"]:not([data-sidebar-collapsed="true"]) #geh-site.public-body .site-header > .brand::before {
+    display:none !important;
+  }
+  :root[data-nav-position="left"]:not([data-sidebar-collapsed="true"]) #geh-site.public-body .brand-text strong {
+    font-size:clamp(16px,calc(18px * var(--reading-scale,1)),21px) !important;
+  }
+  :root[data-nav-position="left"]:not([data-sidebar-collapsed="true"]) #geh-site.public-body .site-header .menu-toggle {
+    align-self:flex-end; margin-inline-end:calc(var(--header-hit-size) + 4px);
+  }
+  :root[data-nav-position="left"]:not([data-sidebar-collapsed="true"]) #geh-site.public-body .site-header .dock-shell > .search-trigger {
+    position:absolute !important; inset:16px 12px auto auto;
+  }
+  :root[data-nav-position="left"]:is([data-text-size="150"],[data-text-size="175"],[data-text-size="200"]) #geh-site .brand-text { display:none !important; }
+}
+/* Sidebar and Menu metrics adapted from Glisse 1.0.2. License in public/licenses/glisse.txt. */
+@media (min-width:981px) and (pointer:fine) {
+  :root[data-nav-position="left"] #geh-site.public-body .site-header .site-nav > a {
+    min-height:max(40px,calc(30px * var(--reading-scale,1)));
+    padding:4px 9px !important; font-weight:500;
+  }
+  :root[data-nav-position="left"] #geh-site.public-body .site-nav > a .ph { font-size:calc(18px * var(--reading-scale,1)); }
+}
+@media (min-width:981px) and (prefers-reduced-motion:no-preference) {
+  :root[data-nav-position="left"] { --lab-sidebar-motion:450ms cubic-bezier(.2,.85,.22,1); }
+  :root[data-nav-position="left"][data-sidebar-collapsed="true"] { --lab-sidebar-motion:330ms cubic-bezier(.22,.75,.25,1); }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header .dock-shell { transition:width var(--lab-sidebar-motion); }
+  :root[data-nav-position="left"] #geh-site.public-body .site-shell { transition:margin-inline-start var(--lab-sidebar-motion); }
+}
+@media (prefers-contrast:more),(prefers-reduced-transparency:reduce),(forced-colors:active) {
+  #geh-site.public-body, :root[data-theme="dark"] #geh-site.public-body { --segment-track:var(--lab-paper); }
+  #geh-site.public-body #site-preferences { background:var(--lab-panel) !important; }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header :is(.dock-shell,.site-nav.is-open,.menu-toggle,.search-trigger) {
+    --glass-fill:var(--lab-panel); --glass-tint:var(--lab-panel);
+    --glass-light:transparent; --glass-shade:transparent; --rail-rim:var(--line-strong);
+  }
+}
+@media (forced-colors:active) {
+  :root[data-nav-position="left"] #geh-site.public-body .site-header {
+    --lab-panel:Canvas; --lab-ink:CanvasText; --line-strong:ButtonText;
+  }
+}

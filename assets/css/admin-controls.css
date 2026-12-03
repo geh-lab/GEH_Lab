@@ -1,0 +1,129 @@
+/* Glisse 1.0.2 field metrics, inset rim, and native checkbox glyphs.
+   The controls keep their HTML form values, labels, and validation. */
+#geh-site.admin-body {
+  --control-rim:color-mix(in srgb,var(--line-strong) 75%,transparent);
+  --control-shine:color-mix(in srgb,var(--lab-paper) 68%,transparent);
+  --control-shadow:inset 0 1px 1px var(--control-shine),inset 0 3px 8px rgb(0 0 0 / .035),0 1px 3px rgb(15 36 40 / .07);
+  --control-size:max(42px,calc(22px * var(--reading-scale,1) + 14px));
+  --control-blue:#086fb7;
+  --control-red:#bd3937;
+}
+#geh-site.admin-body[data-page] :is(.admin-shell,.admin-editor-modal,.admin-dialog__input-wrap)
+  :is(input:not([type]),input:is([type="text"],[type="search"],[type="email"],[type="url"],[type="number"],[type="date"],[type="month"],[type="tel"],[type="password"]),textarea,select) {
+  box-sizing:border-box; width:100%; min-width:0; max-width:100%; min-height:var(--input-height,var(--control-size));
+  margin:0; padding:var(--input-padding,8px 15px) !important; border:1px solid var(--control-rim) !important;
+  border-radius:var(--input-radius,calc(var(--control-size) / 2)) !important;
+  background:var(--input-background,var(--field-fill)) !important; color:var(--text) !important; box-shadow:var(--control-shadow) !important;
+  font-family:inherit; font-size:max(16px,calc(15px * var(--reading-scale,1))); font-weight:400; line-height:1.45;
+  transition:border-color 140ms,background-color 140ms;
+}
+#geh-site.admin-body[data-page] :is(.admin-shell,.admin-editor-modal) textarea {
+  --input-height:6em; --input-radius:16px; --input-padding:12px 15px; resize:vertical;
+}
+#geh-site.admin-body[data-page] :is(.admin-shell,.admin-editor-modal) select {
+  --control-arrows:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23495258' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 6 3-3 3 3m-6 4 3 3 3-3'/%3E%3C/svg%3E");
+  --input-background:var(--control-arrows) right 12px center / 16px 16px no-repeat,var(--field-fill);
+  --input-padding:8px 38px 8px 15px;
+  appearance:none; cursor:pointer;
+}
+:root[data-theme="dark"] #geh-site.admin-body[data-page] :is(.admin-shell,.admin-editor-modal) select {
+  --control-arrows:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23c6d3d6' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 6 3-3 3 3m-6 4 3 3 3-3'/%3E%3C/svg%3E");
+}
+#geh-site.admin-body[data-page] :is(.admin-shell,.admin-editor-modal) :is(input,select,textarea):disabled {
+  opacity:.55; cursor:default;
+}
+#geh-site.admin-body[data-page] :is(.admin-shell,.admin-editor-modal,.admin-dialog__input-wrap) :is(input,textarea,select):focus-visible {
+  outline:2px solid var(--accent) !important; outline-offset:2px;
+}
+#geh-site.admin-body[data-page] :is(.admin-shell,.admin-editor-modal) :is(input,textarea):user-invalid {
+  outline:2px solid var(--danger); outline-offset:1px;
+}
+#geh-site.admin-body[data-page] :is(.admin-shell,.admin-editor-modal) input[type="checkbox"] {
+  --check-size:clamp(20px,calc(20px * var(--reading-scale,1)),28px);
+  appearance:none; -webkit-appearance:none;
+  width:var(--check-size); height:var(--check-size); min-width:var(--check-size); min-height:var(--check-size);
+  box-sizing:border-box; flex:none; padding:0 !important; margin:0; cursor:pointer; vertical-align:middle;
+  border:1px solid var(--line-strong) !important; border-radius:6px;
+  background:var(--check-icon,none) center/100% no-repeat,var(--check-fill,var(--field-fill)) !important;
+  box-shadow:inset 0 1px 1px var(--control-shine) !important;
+  transition:background-color 120ms ease,scale 120ms ease; touch-action:manipulation;
+}
+#geh-site.admin-body[data-page] input[type="checkbox"]:is(:checked,:indeterminate) {
+  --check-fill:var(--control-blue); border-color:var(--control-blue) !important;
+}
+#geh-site.admin-body input[type="checkbox"]:checked {
+  --check-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.5 10.5 3 3 6-7'/%3E%3C/svg%3E");
+}
+#geh-site.admin-body input[type="checkbox"]:indeterminate {
+  --check-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M5.5 10h9'/%3E%3C/svg%3E");
+}
+#member-project-picker {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,max(30%,15em)),1fr));
+  gap:10px; min-width:0; font-size:calc(15px * var(--reading-scale,1));
+}
+#member-project-picker > p { grid-column:1/-1; margin:0; }
+#geh-site .publication-list-filters {
+  display:grid; grid-template-columns:auto minmax(0,1fr); align-items:end; gap:12px;
+  margin-block:12px;
+}
+#geh-site .publication-list-filters > .field { min-width:0; margin:0; }
+#geh-site #publication-year-control .lg-select {
+  --lg-control-size:var(--control-size); --lg-glass-depth:.55; --lg-glass-bend:1.7; --lg-glass-dispersion:1.4;
+  min-width:5.8em; color:var(--text);
+}
+#geh-site.admin-body #publication-year {
+  height:100%; min-height:0; margin:0; padding:0 34px 0 14px !important;
+  background:transparent !important; box-shadow:none !important; border:0 !important;
+}
+#member-project-picker .project-option {
+  display:grid; grid-template-columns:auto minmax(0,1fr); align-content:start; align-items:start;
+  gap:10px; min-width:0; min-height:44px; padding:14px; margin:0; box-sizing:border-box;
+  border:1px solid var(--control-rim); border-radius:14px;
+  background:var(--field-fill); color:var(--text); cursor:pointer; touch-action:manipulation;
+}
+#member-project-picker .project-option__text { display:grid; gap:4px; min-width:0; overflow-wrap:anywhere; }
+#member-project-picker .project-option strong { font-size:1em; font-weight:650; line-height:1.45; word-break:keep-all; }
+#member-project-picker .project-option small { color:var(--muted); font-size:.86em; font-weight:450; line-height:1.4; }
+#member-project-picker .project-option input { align-self:start; margin-block-start:max(0px,calc((1.45em - var(--check-size)) / 2)); }
+#member-project-picker .project-option:has(input:checked) {
+  border-color:var(--accent); background:color-mix(in srgb,var(--accent) 8%,var(--lab-paper));
+}
+#member-project-picker .project-option:has(input:focus-visible) { outline:2px solid var(--accent); outline-offset:-2px; }
+#geh-site.admin-body #member-project-picker .project-option input:focus-visible { outline:none !important; }
+@media (hover:hover) {
+  #member-project-picker .project-option:hover { border-color:var(--accent); }
+}
+#geh-site.admin-body[data-page] :is(.admin-shell,.admin-editor-modal) :is(.button,.small-button,.google-button) {
+  --action-fill:var(--field-fill); --action-text:var(--text);
+  display:inline-flex; align-items:center; justify-content:center; gap:7px; box-sizing:border-box;
+  min-height:var(--control-size); max-width:100%; padding:8px 16px; border-radius:999px !important;
+  border:1px solid var(--control-rim) !important; background:var(--action-fill) !important;
+  color:var(--action-text) !important; box-shadow:var(--control-shadow) !important;
+  font:inherit; font-size:calc(14px * var(--reading-scale,1)); font-weight:600; line-height:1.3;
+  cursor:pointer; touch-action:manipulation; user-select:none; transition:scale 145ms ease-out,background-color 145ms;
+}
+#geh-site.admin-body[data-page] :is(.admin-shell,.admin-editor-modal) .primary {
+  --action-fill:var(--control-blue); --action-text:white;
+}
+#geh-site.admin-body[data-page] :is(.admin-shell,.admin-editor-modal) :is(.danger,.is-danger) {
+  --action-fill:var(--control-red); --action-text:white;
+}
+#geh-site.admin-body[data-page] .pagination-shell .small-button.is-active {
+  --action-fill:var(--accent-soft); --action-text:var(--accent); border-color:var(--accent) !important;
+}
+#geh-site.admin-body[data-page] :is(.admin-shell,.admin-editor-modal) button:disabled { cursor:default; }
+#geh-site.admin-body :is(.small-button,.button):disabled { opacity:.46; }
+#geh-site.admin-body .button .ph-plus { width:1em; flex:none; }
+@media (hover:hover) {
+  #geh-site.admin-body[data-page] :is(.admin-shell,.admin-editor-modal) :is(.button,.small-button,.google-button):hover:not(:disabled) {
+    background:color-mix(in srgb,var(--action-fill) 86%,var(--accent-soft)) !important;
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #geh-site.admin-body[data-page] :is(.button,.small-button,.google-button,input[type="checkbox"]):active:not(:disabled) { scale:.96; }
+}
+@media (forced-colors:active) {
+  #geh-site.admin-body[data-page] :is(.admin-shell,.admin-editor-modal) :is(input[type="checkbox"],select) {
+    appearance:auto; background:Canvas !important; color:CanvasText !important; border-color:ButtonText !important;
+  }
+}

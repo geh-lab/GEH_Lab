@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-nav-position="left">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,20 +11,25 @@
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
   <meta name="theme-color" content="#f5f7f8">
   <script>document.documentElement.classList.add('js');try{var gehTheme=localStorage.getItem('geh-theme');document.documentElement.dataset.theme=gehTheme==='light'||gehTheme==='dark'?gehTheme:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.style.colorScheme=document.documentElement.dataset.theme}catch(e){document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}</script>
-  <script>try{var gehText=Number(localStorage.getItem('geh-text-size'));if([100,125,150,175,200].includes(gehText)){document.documentElement.dataset.textSize=String(gehText);document.documentElement.style.setProperty('--reading-scale',String(gehText/100))}}catch(e){}</script>
+  <script>try{if(localStorage.getItem('geh-sidebar-collapsed')==='true'){document.documentElement.dataset.sidebarCollapsed='true'}var gehText=Number(localStorage.getItem('geh-text-size'));if([100,125,150,175,200].includes(gehText)){document.documentElement.dataset.textSize=String(gehText);document.documentElement.style.setProperty('--reading-scale',String(gehText/100))}}catch(e){}</script>
   <title>GEH Lab 관리자</title>
   <meta name="description" content="GEH Lab Firebase 관리자 페이지">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <link rel="stylesheet" href="assets/css/styles.css?v=142">
   <link rel="stylesheet" href="assets/css/icons.css?v=3">
   <link rel="stylesheet" href="assets/css/redesign.css">
+  <link rel="stylesheet" href="assets/css/sidebar.css">
+  <link rel="stylesheet" href="assets/css/admin-dialog.css">
+  <link rel="stylesheet" href="assets/css/editor-scroll.css">
+  <link rel="stylesheet" href="assets/css/admin-controls.css">
 </head>
-<body id="geh-site" class="admin-body design-c" data-page="admin" data-lang="kr" data-root=".">
-  <div class="admin-shell">
+<body id="geh-site" class="admin-body public-body design-c" data-page="admin" data-lang="kr" data-root=".">
+  <div class="site-shell">
     <header class="site-header">
   <a href="index.html" class="brand" aria-label="GEH Lab"><span class="brand-mark"><img data-logo-asset="assets/images/logos/geh-logo-ui.webp" src="assets/images/logos/geh-logo-ui.webp" alt="GEH Lab" width="42" height="42"></span><span class="brand-text"><strong>GEH Lab</strong></span></a>
   <div class="dock-shell">
   <button class="menu-toggle" type="button" aria-label="전체 메뉴" aria-expanded="false" data-menu-toggle><i class="ph ph-squares-four" aria-hidden="true"></i></button>
+  <button class="chrome-icon search-trigger" type="button" data-global-search-toggle aria-haspopup="dialog" aria-label="페이지 및 관리 메뉴 검색" aria-expanded="false" aria-controls="global-search"><svg class="chrome-search-glyph" aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="14" cy="14" r="10"/><path d="m21.1 21.1 6.9 6.9"/></svg></button>
   <nav class="site-nav" data-nav-panel>
     <a href="index.html" data-nav-page="home" aria-label="홈"><i class="ph ph-house" aria-hidden="true"></i><span class="nav-label">홈</span></a>
     <a href="members.html" data-nav-page="members" aria-label="멤버"><i class="ph ph-users" aria-hidden="true"></i><span class="nav-label">멤버</span></a>
@@ -33,17 +38,31 @@
     <a href="patents.html" data-nav-page="patents" aria-label="특허"><i class="ph ph-seal-check" aria-hidden="true"></i><span class="nav-label">특허</span></a>
     <a href="news.html" data-nav-page="board" aria-label="게시판"><i class="ph ph-newspaper" aria-hidden="true"></i><span class="nav-label">게시판</span></a>
     <a href="contact.html" data-nav-page="contact" aria-label="오시는 길"><i class="ph ph-map-pin" aria-hidden="true"></i><span class="nav-label">오시는 길</span></a>
-  <a href="admin.html" class="glass-control" data-nav-page="admin"><i class="ph ph-shield-check" aria-hidden="true"></i><span class="nav-label">관리자</span></a></nav>
-  <button class="chrome-icon search-trigger" hidden type="button" data-global-search-toggle aria-label="사이트 통합 검색" aria-expanded="false" aria-controls="global-search"><i class="ph ph-magnifying-glass" aria-hidden="true"></i></button>
+    <a href="admin.html" data-nav-page="admin" aria-label="관리자" aria-current="page"><i class="ph ph-shield-check" aria-hidden="true"></i><span class="nav-label">관리자</span></a>
+  </nav>
+
   </div>
+  <div class="workspace-location" role="group" aria-label="현재 페이지, 관리자">
+    <div class="page-history glass-action-group" role="group" aria-label="페이지 방문 이력">
+      <button type="button" data-history-direction="back" aria-label="뒤로" title="뒤로" disabled></button>
+      <button type="button" data-history-direction="forward" aria-label="앞으로" title="앞으로" disabled></button>
+    </div>
+    <span class="workspace-page-name">관리자</span>
+  </div>
+  <script src="assets/js/page-history.js"></script>
   <div class="site-utilities">
-    <button class="chrome-icon preferences-trigger" type="button" data-preferences-toggle aria-label="화면 설정" aria-expanded="false" aria-controls="site-preferences"><i class="ph ph-sliders-horizontal" aria-hidden="true"></i></button>
+    <div class="header-tools lg-toolbar-group glass-action-group" role="toolbar" aria-label="연구실 링크 및 화면 설정">
+      <button class="chrome-icon search-trigger lg-toolbar-item" type="button" data-mobile-search-toggle aria-haspopup="dialog" aria-label="페이지 및 관리 메뉴 검색" aria-expanded="false" aria-controls="global-search"><svg class="chrome-search-glyph" aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="14" cy="14" r="10"/><path d="m21.1 21.1 6.9 6.9"/></svg></button>
+      <a class="lg-toolbar-item" draggable="false" href="https://www.youtube.com/channel/UCm8LNOlblBcd1Giwsm6R_aw/" data-header-youtube target="_blank" rel="noopener noreferrer" title="연구실 YouTube (새 탭에서 열림)" aria-label="연구실 YouTube (새 탭에서 열림)"><span class="utility-youtube-mark" aria-hidden="true"></span><span class="utility-label">YouTube</span></a>
+      <a class="lg-toolbar-item" draggable="false" href="https://plant-analyzer-dun.vercel.app/" data-header-analyzer target="_blank" rel="noopener noreferrer" title="Plant Analyzer 식물 분석 도구 (새 탭에서 열림)" aria-label="Plant Analyzer 식물 분석 도구 (새 탭에서 열림)"><i class="ph ph-plant" aria-hidden="true"></i><span class="utility-label">분석 도구</span></a>
+      <button class="chrome-icon preferences-trigger lg-toolbar-item" type="button" data-preferences-toggle aria-label="화면 설정 (시스템 설정)" title="화면 설정 (시스템 설정)" aria-expanded="false" aria-controls="site-preferences"><span class="utility-theme-mark" aria-hidden="true"></span><svg class="mobile-tools-icon" aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 10h5m6 0h11M5 22h13m6 0h3"/><circle cx="13" cy="10" r="3"/><circle cx="21" cy="22" r="3"/></svg></button>
+    </div>
     <section id="site-preferences" class="chrome-popover" data-preferences-panel hidden aria-label="화면 설정">
       
       <h2>화면 모드</h2><div class="theme-options">
         <button type="button" data-theme-choice="light" aria-pressed="false"><i class="ph ph-sun" aria-hidden="true"></i><span>라이트</span></button>
         <button type="button" data-theme-choice="dark" aria-pressed="false"><i class="ph ph-moon" aria-hidden="true"></i><span>다크</span></button>
-        <button type="button" data-theme-choice="system" aria-pressed="true"><i class="ph ph-desktop" aria-hidden="true"></i><span>자동</span></button>
+        <button type="button" data-theme-choice="system" aria-pressed="true"><i class="ph ph-desktop" aria-hidden="true"></i><span>시스템</span></button>
       </div>
     <div class="reading-preferences"><h2 id="text-size-heading">글자 크기</h2>
         <div class="text-size-control" role="group" aria-labelledby="text-size-heading">
@@ -55,12 +74,10 @@
       </div>
     </section>
   </div>
-  <section class="global-search chrome-popover" id="global-search" data-global-search hidden aria-label="사이트 검색">
-    <form role="search"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input type="search" aria-label="멤버와 연구 검색" placeholder="멤버, 과제, 논문 검색" autocomplete="off"><button type="button" class="chrome-icon" data-search-close aria-label="검색 닫기"><i class="ph ph-x" aria-hidden="true"></i></button></form>
-    <p class="search-status" data-search-status role="status"></p><div class="global-search-results" data-search-results></div>
-  </section>
+
 </header>
-<div class="admin-session-bar" hidden><div class="admin-topbar-auth">
+  <main class="admin-shell">
+    <div class="admin-session-bar" hidden><div class="admin-topbar-auth">
         <span class="user-chip" id="current-user-label">확인 중</span>
         <a class="button secondary" id="admin-preview-exit" href="admin.html" hidden>미리보기 종료</a>
         <button class="button secondary" id="logout-button" hidden style="display:none;">로그아웃</button>
@@ -86,7 +103,7 @@
       </div>
     </section>
 
-    <main class="admin-main" id="dashboard-view" hidden>
+    <section class="admin-main" id="dashboard-view" hidden>
       <div id="admin-preview-banner" class="notice-banner is-info" hidden>예시 데이터로 보는 관리자 화면입니다. 변경은 이 탭에서만 유지되며 새로고침하면 초기화됩니다.</div>
       <div id="notice-area" class="notice-banner is-info" role="status" aria-live="polite" aria-atomic="true" hidden></div>
       <div id="admin-data-notice" class="notice-banner is-danger" role="status" aria-live="polite" aria-atomic="true" hidden></div>
@@ -123,7 +140,7 @@
             <button type="button" class="member-editor-tab" id="member-editor-tab-media" role="tab" aria-selected="false" aria-controls="member-editor-panel-media" tabindex="-1" data-member-editor-tab="media">소속 · 사진</button>
           </nav>
           <form id="member-form" class="editor-form">
-            <div class="member-editor-panels">
+            <div class="member-editor-panels editor-scroll-view">
               <section class="member-editor-panel is-active" id="member-editor-panel-basic" role="tabpanel" aria-labelledby="member-editor-tab-basic" tabindex="0" data-member-editor-panel="basic">
                 <div class="member-editor-section-head"><h3>기본 정보</h3><p>이름, 소속 그룹, 재학 상태와 소개를 입력합니다.</p></div>
                 <div class="form-grid form-grid--double">
@@ -149,7 +166,7 @@
                 <section class="field experience-field" id="member-experience-wrap">
                   <div class="field-heading-row">
                     <span>경력</span>
-                    <button type="button" class="small-button" id="member-experience-add">경력 추가</button>
+                    <button type="button" class="small-button" id="member-experience-add"><i class="ph ph-plus" aria-hidden="true"></i>경력 추가</button>
                   </div>
                   <p class="muted" id="member-experience-hint">↑↓로 순서를 조정하세요. 저장한 순서대로 멤버 상세 화면에 표시됩니다.</p>
                   <div class="experience-editor" id="member-experience-list" aria-describedby="member-experience-hint"></div>
@@ -194,12 +211,12 @@
                 <section class="field schedule-field" id="member-course-schedule-wrap" hidden>
                   <div class="field-heading-row">
                     <span>수업 시간표 (지도교수용)</span>
-                    <button type="button" class="small-button" id="member-course-schedule-add">수업 추가</button>
+                    <button type="button" class="small-button" id="member-course-schedule-add"><i class="ph ph-plus" aria-hidden="true"></i>수업 추가</button>
                   </div>
                   <div class="course-schedule-editor" id="member-course-schedule-list"></div>
                 </section>
                 <label class="field" id="member-courses-note-field" hidden><span>수업 안내 메모 (선택)</span><textarea name="coursesInfo"></textarea></label>
-                <section class="field project-selector-field" id="member-related-projects-field" hidden><div class="field-heading-row"><span id="member-project-picker-label">관련 과제 연결</span><small class="muted">현재 진행 중인 과제만 표시됩니다.</small></div><div class="project-picker" id="member-project-picker"></div></section>
+                <section class="field project-selector-field" id="member-related-projects-field" hidden><div class="field-heading-row"><span id="member-project-picker-label">관련 과제 연결</span><small class="muted" id="member-project-picker-note">현재 진행 중인 과제만 표시됩니다.</small></div><div id="member-project-picker" role="group" aria-labelledby="member-project-picker-label" aria-describedby="member-project-picker-note"></div></section>
                 <section class="field publication-selector-field">
                   <span>논문 연결</span>
                   <div class="publication-picker" id="member-publication-picker"></div>
@@ -218,13 +235,14 @@
             <div class="form-actions member-editor-actions"><button class="button primary" type="submit">저장</button><button class="button secondary" type="button" id="member-reset">초기화</button></div>
           </form>
         </article>
-        <article class="admin-card"><div class="admin-card-head"><span class="eyebrow">저장된 멤버</span><button type="button" class="button primary button-sm" id="member-add-button">멤버 추가</button></div><div class="admin-subtabs" id="member-filter-tabs"></div><label class="field admin-search-field"><span>검색</span><input id="member-search" type="search" placeholder="이름, 영문 이름, 현재 소속 검색"></label><div class="admin-list-stack" id="member-list"></div><div class="admin-pagination" id="member-pagination"></div></article>
+        <article class="admin-card"><div class="admin-card-head"><span class="eyebrow">저장된 멤버</span><button type="button" class="button primary button-sm" id="member-add-button"><i class="ph ph-plus" aria-hidden="true"></i>멤버 추가</button></div><div class="admin-subtabs" id="member-filter-tabs"></div><label class="field admin-search-field"><span>검색</span><input id="member-search" type="search" placeholder="이름, 영문 이름, 현재 소속 검색"></label><div class="admin-list-stack" id="member-list"></div><div class="admin-pagination" id="member-pagination"></div></article>
       </section>
 
       <section class="admin-stage" data-panel="projects" hidden>
         <article class="admin-card admin-editor-modal" id="project-editor-card" role="dialog" aria-modal="true" aria-labelledby="project-form-title" tabindex="-1" hidden>
           <div class="editor-title-row"><h2 id="project-form-title">과제 추가</h2><button type="button" class="small-button editor-close-button" data-editor-close="project">닫기</button></div>
           <form id="project-form" class="editor-form">
+            <div class="editor-scroll-view" role="region" aria-label="과제 편집 내용" tabindex="0">
             <div class="form-grid form-grid--double">
               <label class="field"><span>과제 제목 (한국어) *</span><input name="titleKr" type="text" required></label>
               <label class="field"><span>과제 제목 (영문)</span><input name="titleEn" type="text"></label>
@@ -237,16 +255,18 @@
             </div>
             <label class="field"><span>과제 설명 (한국어)</span><textarea name="descriptionKr"></textarea></label>
             <label class="field"><span>과제 설명 (영문)</span><textarea name="descriptionEn"></textarea></label>
+            </div>
             <div class="form-actions"><button class="button primary" type="submit">저장</button><button class="button secondary" type="button" id="project-reset">초기화</button></div>
           </form>
         </article>
-        <article class="admin-card"><div class="admin-card-head"><span class="eyebrow">저장된 과제</span><button type="button" class="button primary button-sm" id="project-add-button">과제 추가</button></div><div class="admin-subtabs" id="project-filter-tabs"></div><label class="field admin-search-field"><span>검색</span><input id="project-search" type="search" placeholder="제목, 설명, 키워드, 담당 연구자 검색"></label><div class="admin-list-stack" id="project-list"></div><div class="admin-pagination" id="project-pagination"></div></article>
+        <article class="admin-card"><div class="admin-card-head"><span class="eyebrow">저장된 과제</span><button type="button" class="button primary button-sm" id="project-add-button"><i class="ph ph-plus" aria-hidden="true"></i>과제 추가</button></div><div class="admin-subtabs" id="project-filter-tabs"></div><label class="field admin-search-field"><span>검색</span><input id="project-search" type="search" placeholder="제목, 설명, 키워드, 담당 연구자 검색"></label><div class="admin-list-stack" id="project-list"></div><div class="admin-pagination" id="project-pagination"></div></article>
       </section>
 
       <section class="admin-stage" data-panel="publications" hidden>
         <article class="admin-card admin-editor-modal" id="publication-editor-card" role="dialog" aria-modal="true" aria-labelledby="publication-form-title" tabindex="-1" hidden>
           <div class="editor-title-row"><h2 id="publication-form-title">논문 추가</h2><button type="button" class="small-button editor-close-button" data-editor-close="publication">닫기</button></div>
           <form id="publication-form" class="editor-form">
+            <div class="editor-scroll-view" role="region" aria-label="논문 편집 내용" tabindex="0">
             <label class="field"><span>논문 제목 *</span><input name="title" type="text" required></label>
             <div class="form-grid form-grid--double">
               <label class="field"><span>저자</span><input name="authors" type="text"></label>
@@ -261,10 +281,11 @@
               <div class="field-heading-row"><span>멤버 연결</span><small class="muted">저자 텍스트와 별개로, 선택한 멤버의 상세 페이지에 이 논문이 표시됩니다.</small></div>
               <div class="publication-picker publication-member-picker" id="publication-member-picker"></div>
             </section>
+            </div>
             <div class="form-actions"><button class="button primary" type="submit">저장</button><button class="button secondary" type="button" id="publication-reset">초기화</button></div>
           </form>
         </article>
-        <article class="admin-card"><div class="admin-card-head"><span class="eyebrow">저장된 논문</span><button type="button" class="button primary button-sm" id="publication-add-button">논문 추가</button></div><div class="admin-subtabs" id="publication-filter-tabs"></div><label class="field admin-search-field"><span>검색</span><input id="publication-search-admin" type="search" placeholder="제목, 저자, 저널, DOI 검색"></label><div class="admin-list-stack" id="publication-list"></div><div class="admin-pagination" id="publication-pagination"></div></article>
+        <article class="admin-card"><div class="admin-card-head"><span class="eyebrow">저장된 논문</span><button type="button" class="button primary button-sm" id="publication-add-button"><i class="ph ph-plus" aria-hidden="true"></i>논문 추가</button></div><div class="publication-list-filters"><label class="field" for="publication-year"><span>연도</span><span id="publication-year-control"></span></label><label class="field admin-search-field"><span>검색</span><input id="publication-search-admin" type="search" placeholder="제목, 저자, 저널, DOI 검색"></label></div><div class="admin-list-stack" id="publication-list"></div><div class="admin-pagination" id="publication-pagination"></div></article>
       </section>
 
 
@@ -272,6 +293,7 @@
         <article class="admin-card admin-editor-modal" id="patent-editor-card" role="dialog" aria-modal="true" aria-labelledby="patent-form-title" tabindex="-1" hidden>
           <div class="editor-title-row"><h2 id="patent-form-title">특허 추가</h2><button type="button" class="small-button editor-close-button" data-editor-close="patent">닫기</button></div>
           <form id="patent-form" class="editor-form">
+            <div class="editor-scroll-view" role="region" aria-label="특허 편집 내용" tabindex="0">
             <p class="muted">영문 항목을 입력하면 영문 페이지에 표시됩니다. 비워 두면 국문 내용을 표시합니다.</p>
             <div class="form-grid form-grid--double">
               <label class="field"><span>특허명 (국문) *</span><input name="titleKr" type="text" required></label>
@@ -322,11 +344,12 @@
             <label class="field"><span>특허 정보 링크</span><input name="url" type="url" placeholder="https://…"></label>
             <label class="field"><span>요약 (국문)</span><textarea name="descriptionKr"></textarea></label>
             <label class="field"><span>요약 (영문)</span><textarea name="descriptionEn"></textarea></label>
+            </div>
             <div class="form-actions"><button class="button primary" type="submit">저장</button><button class="button secondary" type="button" id="patent-reset">초기화</button></div>
           </form>
         </article>
         <article class="admin-card">
-          <div class="admin-card-head"><span class="eyebrow">저장된 특허</span><button type="button" class="button primary button-sm" id="patent-add-button">특허 추가</button></div>
+          <div class="admin-card-head"><span class="eyebrow">저장된 특허</span><button type="button" class="button primary button-sm" id="patent-add-button"><i class="ph ph-plus" aria-hidden="true"></i>특허 추가</button></div>
           <div class="admin-subtabs" id="patent-filter-tabs"></div>
           <label class="field admin-search-field"><span>검색</span><input id="patent-search-admin" type="search" placeholder="특허명, 발명자, 출원인, 번호 검색"></label>
           <div class="admin-list-stack" id="patent-list"></div><div class="admin-pagination" id="patent-pagination"></div>
@@ -337,6 +360,7 @@
         <article class="admin-card admin-editor-modal" id="board-editor-card" role="dialog" aria-modal="true" aria-labelledby="board-form-title" tabindex="-1" hidden>
           <div class="editor-title-row"><h2 id="board-form-title">게시판 추가</h2><button type="button" class="small-button editor-close-button" data-editor-close="board">닫기</button></div>
           <form id="board-form" class="editor-form">
+            <div class="editor-scroll-view" role="region" aria-label="게시판 편집 내용" tabindex="0">
             <div class="form-grid form-grid--double form-grid--board-meta">
               <label class="field"><span>분류</span><select name="category"><option value="other" selected>소식·기사</option><option value="conference">학회</option><option value="workshop">워크숍</option><option value="equipment">실험실 장비 목록</option></select></label>
               <label class="field"><span>날짜</span><input name="date" type="date"></label>
@@ -346,10 +370,11 @@
             <label class="field"><span>링크</span><input name="linkUrl" type="url" placeholder="발표 자료, 포스터 파일, 외부 링크"></label>
             <label class="field"><span>YouTube 영상 링크</span><input name="youtubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." aria-describedby="board-youtube-hint"><small class="field-hint" id="board-youtube-hint">개별 영상 주소를 입력하면 게시글에서 재생됩니다. 채널 주소는 위의 ‘링크’에 입력해 주세요.</small></label>
             <div class="member-photo-box"><span class="field-label">첨부 이미지</span><div class="photo-preview photo-preview--wide photo-preview--gallery" id="board-image-preview"></div><div class="form-actions form-actions--upload"><label class="file-picker"><input id="board-image-input" type="file" accept="image/*" multiple><span class="file-picker__button">파일 선택</span><span class="file-picker__name" id="board-image-file-name">선택된 파일 없음</span></label><button type="button" class="small-button" id="board-image-remove">이미지 제거</button></div><p class="field-hint">여러 장 업로드 가능 · 목록에서는 첫 번째 이미지만 대표 썸네일로 표시됩니다.</p></div>
+            </div>
             <div class="form-actions"><button class="button primary" type="submit">저장</button><button class="button secondary" type="button" id="board-reset">초기화</button></div>
           </form>
         </article>
-        <article class="admin-card"><div class="admin-card-head"><span class="eyebrow">저장된 게시글</span><button type="button" class="button primary button-sm" id="board-add-button">게시판 추가</button></div><div class="admin-subtabs" id="board-filter-tabs"></div><label class="field admin-search-field"><span>검색</span><input id="board-search" type="search" placeholder="제목, 설명, 링크 검색"></label><div class="admin-list-stack" id="board-list"></div><div class="admin-pagination" id="board-pagination"></div></article>
+        <article class="admin-card"><div class="admin-card-head"><span class="eyebrow">저장된 게시글</span><button type="button" class="button primary button-sm" id="board-add-button"><i class="ph ph-plus" aria-hidden="true"></i>게시판 추가</button></div><div class="admin-subtabs" id="board-filter-tabs"></div><label class="field admin-search-field"><span>검색</span><input id="board-search" type="search" placeholder="제목, 설명, 링크 검색"></label><div class="admin-list-stack" id="board-list"></div><div class="admin-pagination" id="board-pagination"></div></article>
       </section>
 
       <section class="admin-stage" data-panel="trash" hidden>
@@ -367,13 +392,14 @@
         </article>
       </section>
 
-    </main>
+    </section>
+  </main>
   </div>
 
   
-  <div class="admin-dialog" id="admin-dialog" hidden>
+  <dialog class="admin-dialog" id="admin-dialog" aria-labelledby="admin-dialog-title" aria-describedby="admin-dialog-message" hidden>
     <div class="admin-dialog__backdrop" data-dialog-close></div>
-    <div class="admin-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="admin-dialog-title" aria-describedby="admin-dialog-message">
+    <div class="admin-dialog__panel">
       <div class="admin-dialog__head">
         <h3 id="admin-dialog-title">확인</h3>
       </div>
@@ -384,9 +410,26 @@
         <button type="button" class="button primary" id="admin-dialog-confirm">확인</button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <script vite-ignore src="firebase-config.js?v=80"></script>
   <script type="module" src="assets/js/admin.js?v=142"></script>
+<dialog class="site-search-dialog" id="global-search" data-global-search aria-label="페이지 및 관리 메뉴 검색">
+  <form class="site-search-field" role="search">
+    <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+    <input type="search" data-global-search-input aria-label="페이지 및 관리 메뉴 검색" placeholder="페이지 및 관리 메뉴 검색" autocomplete="off" enterkeyhint="search">
+    <button type="button" data-search-clear aria-label="검색어 지우기" hidden><i class="ph ph-x-circle" aria-hidden="true"></i></button>
+    <button type="button" data-search-close aria-label="검색 닫기"><kbd>Esc</kbd><i class="ph ph-x" aria-hidden="true"></i></button>
+  </form>
+  <div class="site-search-panel">
+    <p class="site-search-status" data-search-status role="status"></p>
+    <div class="site-search-results" data-search-results></div>
+    <div class="site-search-filters" role="group" aria-label="검색 결과 분류">
+      <button type="button" data-search-filter="all" aria-pressed="true">전체</button>
+      <button type="button" data-search-filter="pages" aria-pressed="false">홈페이지</button>
+      <button type="button" data-search-filter="admin" aria-pressed="false">관리 메뉴</button>
+    </div>
+  </div>
+</dialog>
 </body>
 </html>

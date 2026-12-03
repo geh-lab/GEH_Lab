@@ -1,0 +1,209 @@
+@import './workspace-header.css';
+@import './admin-segments.css';
+@import './mobile-tabs.css';
+
+#geh-site .publication-filter-row {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px 16px; align-items:end;
+}
+#geh-site .publication-index-field { min-width:0; }
+#geh-site #publication-results { grid-column:1/-1; color:var(--muted); font-size:calc(.875rem * var(--reading-scale,1)); }
+#geh-site #publication-results:empty { display:none; }
+#geh-site .filter-field .search-field-surface {
+  border-radius:999px; overflow:hidden;
+}
+#geh-site .filter-field .search-field-surface input {
+  min-height:44px; padding:8px 16px; font-size:max(16px,calc(15px * var(--reading-scale,1))); font-weight:400;
+}
+@media (max-width:680px) {
+  #geh-site .publication-filter-row { grid-template-columns:minmax(0,1fr); }
+}
+
+/* Keep the circular lens anchored to its button when the header changes layout. */
+#geh-site .site-header .search-trigger { position:relative; }
+#geh-site .search-trigger .chrome-search-glyph {
+  display:block; width:calc(22px * var(--reading-scale,1)); height:calc(22px * var(--reading-scale,1)); pointer-events:none;
+}
+#geh-site .header-tools .chrome-search-glyph, #geh-site .header-tools .mobile-tools-icon {
+  flex:none; width:22px; height:22px; pointer-events:none;
+}
+
+#geh-site #sidebar-search-tip:not([hidden]) {
+  display:inline-flex; position:fixed; z-index:120; align-items:center; gap:7px;
+  width:max-content; max-width:calc(100vw - 12px); padding:5px 8px;
+  border:1px solid var(--lab-stroke); border-radius:7px; box-shadow:0 2px 6px rgb(0 0 0 / .16);
+  background:var(--lab-ink); color:var(--lab-paper);
+  font-size:clamp(12px,calc(13px * var(--reading-scale,1)),17px); font-weight:500; line-height:1.35;
+}
+#geh-site #sidebar-search-tip kbd { font:inherit; opacity:.8; }
+@media (forced-colors:active) {
+  #geh-site #sidebar-search-tip:not([hidden]) { background:Canvas; color:CanvasText; border-color:CanvasText; }
+}
+
+#geh-site .mobile-tools-icon, #geh-site .mobile-tool-links[hidden] { display:none; }
+#geh-site .header-tools > [data-mobile-search-toggle] { display:none !important; }
+@media (max-width:980px) {
+  /* Reserve the mobile pair from the first paint. These links live in Tools
+     at this width and are moved into that panel when interaction starts. */
+  :root[data-nav-position="left"] #geh-site .site-header .header-tools > a { display:none !important; }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header:has(.page-history) {
+    position:sticky !important; inset:0 auto auto !important; width:100% !important;
+    grid-template-columns:auto minmax(0,1fr) auto !important; grid-template-rows:auto !important;
+    box-sizing:border-box; gap:4px 12px !important;
+    padding:max(6px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left)) !important;
+    border-bottom:1px solid var(--lab-stroke,var(--line)) !important;
+    background:var(--lab-paper,var(--bg)) !important; color:var(--lab-ink,var(--text)); pointer-events:auto;
+  }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header > .site-utilities { grid-area:1/3; }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header > .workspace-location {
+    grid-area:1/2; justify-self:stretch; gap:8px; container:header-location / inline-size;
+  }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header .workspace-location > .workspace-page-name {
+    font-size:clamp(14px,calc(14px * var(--reading-scale,1)),20px); color:var(--lab-ink,var(--text)); text-shadow:none;
+  }
+  /* Two 44px targets plus the frame and gap leave very little room on narrow phones. */
+  @container header-location (max-width:118px) {
+    #geh-site .workspace-location > .workspace-page-name { opacity:0; }
+  }
+  #geh-site .mobile-tool-links {
+    display:grid; gap:2px; padding-bottom:12px; margin-bottom:14px; border-bottom:1px solid var(--lab-stroke,var(--line));
+  }
+  #geh-site .mobile-tool-links > a {
+    display:flex; align-items:center; gap:12px; min-height:44px; padding:4px 10px;
+    border-radius:12px; text-decoration:none; color:inherit; font-size:16px; font-weight:550;
+  }
+  #geh-site .mobile-tool-links > a:is(:hover,:focus-visible) { background:var(--lab-row,var(--c-lens)); }
+  #geh-site .mobile-tool-links .utility-label { display:inline; font:inherit; }
+  #geh-site .mobile-tool-links :is(.ph,.utility-youtube-mark) { width:22px; font-size:22px; }
+  #geh-site .mobile-tool-links .header-language::before {
+    content:"\e288" / ""; width:22px; font:normal 22px/1 "Phosphor Board";
+  }
+  #geh-site .header-tools .mobile-tools-icon { display:inline-block; }
+  #geh-site .header-tools [data-preferences-toggle]:has(.mobile-tools-icon) .utility-theme-mark { display:none; }
+  #geh-site.public-body #site-preferences {
+    top:calc(100% + 5px); right:max(8px,env(safe-area-inset-right));
+    max-height:calc(100dvh - var(--site-header-bottom,62px) - 14px);
+    background:var(--lab-paper,var(--bg)) !important;
+    background:color-mix(in srgb,var(--lab-paper,var(--bg)) 96%,transparent) !important;
+  }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header .page-history button { width:44px; height:44px; }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header .header-tools > :is(a,button) {
+    min-width:44px; min-height:44px;
+  }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header .header-tools .search-trigger {
+    display:inline-flex !important; width:44px; height:44px; padding:0; margin:0; border:0 !important; box-shadow:none !important;
+    background-color:transparent; color:inherit; justify-self:auto;
+  }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header .header-tools .search-trigger:is(:active,[aria-expanded="true"]) {
+    background:var(--lg-selection) !important;
+  }
+  /* Inside the capsule the action-track lens provides its pressed surface. */
+  :root[data-nav-position="left"] #geh-site.public-body .site-header .header-tools > .search-trigger.liquid-glass {
+    box-shadow:none !important;
+  }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header .header-tools > .search-trigger.liquid-glass::after {
+    content:none !important;
+  }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header :is(.brand,.header-tools .search-trigger)::before {
+    content:none !important;
+  }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header > .brand {
+    grid-row:1 !important; grid-column:1 !important; display:flex !important;
+    justify-content:flex-start; width:max-content !important; max-width:100%; height:auto !important;
+    min-height:44px; gap:6px; padding:2px; color:var(--lab-ink,var(--text)) !important;
+    text-shadow:none; background:transparent !important; border:0 !important; box-shadow:none !important;
+  }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header .brand-text { display:block !important; min-width:0; }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header .brand-mark {
+    width:34px !important; height:34px !important; padding:1px;
+  }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header .brand-text strong {
+    font-size:clamp(16px,calc(16px * var(--reading-scale,1)),21px) !important;
+  }
+  :root[data-nav-position="left"] #geh-site.public-body .page-hero { padding-top:24px !important; }
+  :root[data-nav-position="left"] #geh-site.public-body .hero { padding-top:32px !important; }
+  :root[data-nav-position="left"] #geh-site.admin-body .admin-shell { padding-top:16px; }
+}
+@media (max-width:460px) {
+  :root[data-nav-position="left"] #geh-site.public-body .site-header:has(.page-history) {
+    column-gap:6px !important; padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right)) !important;
+  }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header .workspace-location { gap:5px; }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header .workspace-location > .workspace-page-name {
+    font-size:clamp(14px,calc(14px * var(--reading-scale,1)),15px);
+  }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header > .brand { gap:4px; padding-inline:0; }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header .brand-mark { width:29px !important; height:29px !important; }
+  :root[data-nav-position="left"] #geh-site.public-body .site-header .brand-text strong { font-size:16px !important; }
+}
+
+@media (min-width:981px) {
+  :root[data-nav-position="left"] {
+    --sidebar-size:clamp(224px,calc(174px + 66px * var(--reading-scale,1)),26vw);
+    --sidebar-offset:var(--sidebar-size);
+  }
+  :root[data-nav-position="left"][data-sidebar-collapsed="true"] {
+    --sidebar-size:max(72px,calc(46px + 26px * var(--reading-scale,1)));
+    --sidebar-icon-gap:4px;
+  }
+  :root[data-nav-position="left"] #geh-site .site-shell { margin-inline-start:var(--sidebar-offset); }
+  :root[data-nav-position="left"] #geh-site .site-header {
+    left:calc(var(--sidebar-offset) + 20px) !important;
+    grid-template-columns:minmax(0,1fr) auto;
+  }
+  :root[data-nav-position="left"] #geh-site .site-header .site-utilities { grid-column:2; }
+  :root[data-nav-position="left"] #geh-site .site-header .dock-shell {
+    position:fixed !important; inset:0 auto 0 0; box-sizing:border-box;
+    display:flex; flex-flow:column nowrap; align-items:stretch; gap:10px;
+    width:var(--sidebar-size); height:auto !important; min-height:0 !important;
+    padding:16px 12px; border-radius:0; color:var(--text) !important; text-shadow:none;
+    background:var(--rail-glass,var(--card));
+  }
+  :root[data-nav-position="left"] #geh-site .dock-shell :is(.menu-toggle,.search-trigger) {
+    display:grid !important; place-items:center; flex:none; align-self:center;
+    width:var(--header-hit-size,44px) !important; height:var(--header-hit-size,44px) !important;
+    margin:0; padding:0 !important; border:0; border-radius:50%;
+    color:var(--text) !important; background:transparent; cursor:pointer; font:inherit;
+  }
+  :root[data-nav-position="left"] #geh-site .dock-shell .menu-toggle { order:-2; }
+  :root[data-nav-position="left"] #geh-site .dock-shell .menu-toggle .ph::before { content:"\ec24"; }
+  :root[data-nav-position="left"] #geh-site .dock-shell .menu-toggle .ph { font-size:calc(22px * var(--reading-scale,1)); }
+  :root[data-nav-position="left"] #geh-site .dock-shell .search-trigger { order:-1; }
+  :root[data-nav-position="left"] #geh-site .dock-shell :is(.menu-toggle,.search-trigger):hover { background:var(--c-lens); }
+  :root[data-nav-position="left"] #geh-site .site-header .site-nav {
+    flex-direction:column !important; align-items:stretch; flex:0 1 auto;
+    padding:4px 0 !important; gap:4px !important; min-height:0; overflow:auto !important;
+    scrollbar-width:thin; overscroll-behavior:contain; touch-action:pan-x pinch-zoom;
+  }
+  :root[data-nav-position="left"] #geh-site .site-nav.is-drag-scrollable { touch-action:pan-y pinch-zoom; }
+  :root[data-nav-position="left"] #geh-site .site-nav > a {
+    justify-content:flex-start; height:auto !important; min-height:var(--header-hit-size,44px);
+    padding:6px 11px !important; border-radius:12px !important;
+  }
+  :root[data-nav-position="left"] #geh-site .site-nav .nav-label {
+    max-width:none; padding-left:10px; opacity:1; transition:none;
+  }
+  :root[data-nav-position="left"] #geh-site .site-nav .nav-label__text { width:auto; white-space:normal; overflow-wrap:anywhere; }
+  :root[data-nav-position="left"] #geh-site .site-nav > a[aria-current="page"] { color:var(--accent) !important; }
+  :root[data-nav-position="left"] #geh-site .site-nav__lens { border-radius:12px !important; }
+  :root[data-nav-position="left"][data-sidebar-collapsed="true"] #geh-site.public-body .site-header > .brand {
+    min-height:var(--header-hit-size) !important;
+    left:calc((var(--sidebar-size) - 1px - var(--header-hit-size)) / 2) !important;
+  }
+  :root[data-nav-position="left"][data-sidebar-collapsed="true"] #geh-site.public-body .site-header .dock-shell {
+    gap:var(--sidebar-icon-gap);
+    padding-top:calc(16px + var(--header-hit-size) + var(--sidebar-icon-gap)) !important;
+  }
+  :root[data-nav-position="left"][data-sidebar-collapsed="true"] #geh-site.public-body .site-header .site-nav {
+    gap:var(--sidebar-icon-gap) !important;
+    padding-block:0 !important;
+    scrollbar-width:none;
+  }
+  :root[data-nav-position="left"][data-sidebar-collapsed="true"] #geh-site.public-body .site-header .site-nav > a {
+    flex:none;
+    justify-content:center;
+    height:var(--header-hit-size) !important;
+    min-height:var(--header-hit-size) !important;
+    padding:0 !important;
+  }
+  :root[data-nav-position="left"][data-sidebar-collapsed="true"] #geh-site .site-nav .nav-label { display:none; }
+}
