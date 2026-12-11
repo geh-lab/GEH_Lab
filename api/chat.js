@@ -1,4 +1,5 @@
 import { createPublicDataCache } from '../server/public-data.mjs';
+import { createModelFetch } from '../server/model-fetch.mjs';
 import {
   CHAT_COLLECTIONS, CHAT_LIMITS, ModelError, buildChatPrompt, createRateLimiter, createScriptFilter, expandQuestion,
   normalizeChatRequest, readModelConfig, streamAnswer
@@ -8,6 +9,8 @@ import {
 // {type:"sources"} → {type:"delta"}… → {type:"done"}, or {type:"fallback"} when
 // the lab model is off, and {type:"error"} when the request itself is refused.
 const sharedData = createPublicDataCache();
+// Shared, so a warm function remembers which Spark entry address works.
+const modelFetch = createModelFetch();
 
 class RequestError extends Error {
   constructor(status, code) {
@@ -76,7 +79,7 @@ function refuse(res, status, code) {
 
 export function createChatHandler({
   readCollection = name => sharedData.read(name),
-  fetchImpl = fetch,
+  fetchImpl = modelFetch,
   env = process.env,
   allow = createRateLimiter(),
   log = console
