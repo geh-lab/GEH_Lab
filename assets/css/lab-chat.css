@@ -134,6 +134,8 @@
     bottom:var(--lab-chat-bottom,87px); height:var(--lab-chat-height,min(560px,calc(100dvh - 160px)));
     border-radius:22px;
   }
+  /* Keyboard up: placed by the visible area (see lab-chat.js). */
+  #geh-site .lab-chat-panel.is-keyboard { top:var(--lab-chat-top,8px); bottom:auto; }
   #geh-site .lab-chat-head { padding:10px 8px 10px 12px; }
   #geh-site .lab-chat-log { padding:14px 14px 8px; }
   #geh-site .lab-chat-form { margin:4px 10px 0; }
