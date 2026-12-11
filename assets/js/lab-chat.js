@@ -10,7 +10,7 @@ const COPY = {
   kr: {
     launcher: 'AI', launcherLabel: 'AI에게 묻기', title: 'GEH Lab AI', badge: '시연', subtitle: '홈페이지 자료 안내',
     intro: '안녕하세요. 연구실 홈페이지에 있는 멤버, 연구 과제, 논문, 특허, 게시판(소식·장비)과 오시는 길을 찾아 안내해 드려요.',
-    suggestions: ['진행 중인 연구 과제를 알려주세요', '오존 관련 논문을 찾아주세요', '등록된 특허는 몇 건인가요?', '연구실에 어떻게 찾아가나요?'],
+    suggestions: ['진행 중인 연구 과제를 알려주세요', '대표 논문을 찾아주세요', '등록된 특허는 몇 건인가요?', '연구실에 어떻게 찾아가나요?'],
     placeholder: '논문, 특허, 과제, 멤버에 대해 물어보세요', send: '보내기', close: '닫기', reset: '새 대화',
     note: '홈페이지 자료로만 답하며, 틀릴 수 있어요.', thinking: '자료를 찾는 중', you: '나', assistant: 'GEH Lab AI',
     cited: '참고한 자료', related: '관련 자료', more: count => `자료 ${count}개 더 보기`, less: '접기',
@@ -32,7 +32,7 @@ const COPY = {
   en: {
     launcher: 'AI', launcherLabel: 'Ask AI', title: 'GEH Lab AI', badge: 'Demo', subtitle: 'Guide to this website',
     intro: 'Hello. I can find the members, research projects, publications, patents, board posts (news and equipment) and directions published on this website.',
-    suggestions: ['Which research projects are ongoing?', 'Find papers about ozone', 'How many patents have been granted?', 'How do I get to the lab?'],
+    suggestions: ['Which research projects are ongoing?', "Show the lab's main papers", 'How many patents have been granted?', 'How do I get to the lab?'],
     placeholder: 'Ask about papers, patents, projects or members', send: 'Send', close: 'Close', reset: 'New chat',
     note: 'Answers use only this website and may be wrong.', thinking: 'Searching the records', you: 'You', assistant: 'GEH Lab AI',
     cited: 'Sources', related: 'Related records', more: count => `Show ${count} more`, less: 'Show less',
