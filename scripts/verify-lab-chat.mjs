@@ -241,6 +241,28 @@ await check('Questions about the YouTube channel or analysis tool cite the top m
   assert.match(prompt.messages[0].content, /\[1\] 안내 \| 연구실 YouTube 채널/);
 });
 
+await check('Lab main papers list SCI(E) papers first, and treatment questions reach English titles', () => {
+  const main = buildChatPrompt({ question: '대표 논문을 찾아주세요', lang: 'kr', collections }).sources;
+  assert.ok(main.length && main.every(source => source.kind === 'publication'));
+  const titles = main.map(source => source.title);
+  assert.equal(titles[0], 'Short days root Cannabis sativa cuttings', 'newest SCI(E) paper first');
+  assert.match(buildChatPrompt({ question: '대표 논문을 찾아주세요', lang: 'kr', collections }).messages[0].content, /대표 논문을 따로 정해 두지 않았다/);
+  assert.doesNotMatch(buildChatPrompt({ question: '진행 중인 과제', lang: 'kr', collections }).messages[0].content, /대표 논문을 따로/);
+  assert.ok(titles.indexOf('Growth of Lettuce under Red and Blue LEDs') > titles.indexOf('Automatic irrigation water management for paddy fields'), 'a newer KCI paper comes after SCI(E) ones');
+  assert.equal(buildChatPrompt({ question: "Show the lab's main papers", lang: 'en', collections }).sources[0]?.title, 'Short days root Cannabis sativa cuttings');
+  // A paper saved with 색인 "자동" gets the index the site shows for its journal.
+  const added = { ...collections, publications: [...collections.publications,
+    { id: 'h1', title: 'New HST paper', journal: 'Horticultural Science and Technology', year: '2027', month: '01', indexing: '' },
+    { id: 'h2', title: 'New KCI paper', journal: 'Journal of Bio-Environment Control', year: '2027', month: '02', indexing: '' }] };
+  const withNew = buildChatPrompt({ question: '대표 논문을 찾아주세요', lang: 'kr', collections: added }).sources.map(source => source.title);
+  assert.equal(withNew[0], 'New HST paper');
+  assert.ok(withNew.indexOf('New KCI paper') > withNew.indexOf('Short days root Cannabis sativa cuttings'));
+  const treatment = buildChatPrompt({ question: '그럼 식물 처리는 주로 하는게 있어?', lang: 'kr', collections }).sources;
+  assert.ok(treatment.some(source => source.title === 'Application of Ozonated Water to the Roots Increases Growth'), '처리 also finds application and treatment papers');
+  const perKind = treatment.reduce((counts, source) => ({ ...counts, [source.kind]: (counts[source.kind] || 0) + 1 }), {});
+  assert.ok(Object.values(perKind).every(count => count <= 5), 'no kind fills more than half the slots');
+});
+
 await check('Chinese and Japanese drift is replaced or removed, even across streamed chunks', () => {
   const run = chunks => {
     const filter = createScriptFilter();
