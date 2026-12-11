@@ -83,6 +83,15 @@ function loadState() {
   } catch { return { messages: [], open: false }; }
 }
 
+// Links to the lab's YouTube channel or analysis tool open in a new tab.
+function setHref(link, url) {
+  link.href = url;
+  if (/^https?:\/\//.test(url)) {
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  }
+}
+
 // Model text becomes DOM nodes, never HTML: **bold**, "- " lists and [n] citations.
 export function renderAnswer(container, text, sources = []) {
   const byNumber = new Map(sources.map(source => [source.n, source]));
@@ -100,10 +109,13 @@ export function renderAnswer(container, text, sources = []) {
         if (source) {
           if (!cited.includes(source.n)) cited.push(source.n);
           const link = element('a', 'lab-chat-cite', String(source.n));
-          link.href = source.url;
+          setHref(link, source.url);
           link.title = source.title;
           link.setAttribute('aria-label', `${source.label} ${source.n}: ${source.title}`);
           parent.append(link);
+          // A word joiner keeps a following full stop or comma on the
+          // citation's line.
+          if (/^[.,!?:;)]/.test(plain.slice(pattern.lastIndex))) parent.append('\u2060');
         }
       }
       last = pattern.lastIndex;
@@ -223,7 +235,7 @@ export function setupLabChat({ lang = 'kr', tools } = {}) {
       const item = element('li');
       item.hidden = index >= visible;
       const link = element('a', 'lab-chat-source');
-      link.href = source.url;
+      setHref(link, source.url);
       link.append(element('span', 'lab-chat-source-kind', text.kinds[source.kind] || source.label));
       const body = element('span', 'lab-chat-source-body');
       body.append(element('span', 'lab-chat-source-title', source.title));
