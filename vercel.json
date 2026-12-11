@@ -21,6 +21,10 @@
     "api/public-page.js": {
       "includeFiles": "{.server/**,firebase-config.js}",
       "maxDuration": 15
+    },
+    "api/chat.js": {
+      "includeFiles": "firebase-config.js",
+      "maxDuration": 60
     }
   },
   "rewrites": [

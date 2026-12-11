@@ -44,12 +44,24 @@ export default defineConfig({
     name: 'geh-preview-server-pages',
     configurePreviewServer(server) {
       let handler;
+      let chatHandler;
       server.middlewares.use(async (req, res, next) => {
         const url = new URL(req.url || '/', 'http://localhost');
         const pathname = url.pathname === '/en/' ? '/en' : url.pathname;
         if (pathname === '/board.html' || pathname === '/en/board.html') {
           res.writeHead(308, { Location: `${pathname.replace('board.html', 'news.html')}${url.search}` });
           res.end();
+          return;
+        }
+        if (pathname === '/api/chat') {
+          try {
+            chatHandler ||= import(/* @vite-ignore */ pathToFileURL(page('api/chat.js')).href).then(module => module.default);
+            await (await chatHandler)(req, res);
+          } catch (error) {
+            server.config.logger.error(`Chat preview failed: ${error.message}`);
+            if (!res.headersSent) res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+            res.end();
+          }
           return;
         }
         const route = PUBLIC_PAGE_ROUTES.find(candidate => candidate.source === pathname);
