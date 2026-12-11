@@ -1,3 +1,5 @@
+import { normalizePublication } from '../assets/js/utils.js';
+
 // Site-scoped answers for the public GEH Lab demo assistant.
 // The assistant sees only the public members, projects, publications and patents
 // that the pages already show, plus the lab's contact details. Each question gets
@@ -144,6 +146,10 @@ const HEADINGS = Object.freeze({
   kr: { info: '[연구실 정보]', counts: '[집계]', records: '[자료]', none: '(질문과 맞는 자료 없음)' },
   en: { info: '[Lab information]', counts: '[Counts]', records: '[Records]', none: '(No matching records)' }
 });
+
+// The admin form saves 색인 "자동" as empty and the site fills it in from the
+// journal name; the site's own rule keeps the chat's index the same as the page.
+const paperIndexing = publication => normalizePublication(publication).indexing || '';
 
 // Korean questions often name topics whose records are written in English.
 // This short list keeps search useful when the model cannot expand the query.
@@ -378,11 +384,11 @@ function publicationDocument(publication, lang) {
   const date = [publication.year, Number(publication.month) ? String(publication.month).padStart(2, '0') : ''].filter(Boolean).join('.');
   return {
     kind: 'publication', id: publication.id, title,
-    year: String(publication.year || ''), indexing: clean(publication.indexing),
+    year: String(publication.year || ''), indexing: paperIndexing(publication),
     recency: publicationRecency(publication),
     meta: joinMeta([clean(publication.journal, 60), clean(publication.year)]),
     line: join([
-      title, join([clean(publication.journal, 80), date]), clean(publication.indexing),
+      title, join([clean(publication.journal, 80), date]), paperIndexing(publication),
       publication.authors && (en ? `Authors: ${clean(publication.authors, 150)}` : `저자: ${clean(publication.authors, 150)}`),
       publication.abstract && (en ? `Abstract: ${clean(publication.abstract, 320)}` : `초록: ${clean(publication.abstract, 320)}`)
     ]),
@@ -492,7 +498,7 @@ export function buildLabSummary(collections, lang, { names = true } = {}) {
   } else lines.push(en ? `Projects: ${unavailable}.` : `연구 과제: ${unavailable}.`);
   if (has('publications')) {
     const publications = collections.publications;
-    const index = countBy(publications, item => clean(item.indexing) || (en ? 'Other' : '기타'));
+    const index = countBy(publications, item => paperIndexing(item) || (en ? 'Other' : '기타'));
     const years = countBy(publications, item => String(item.year || ''));
     const recentYears = [...years.keys()].filter(Boolean).sort().reverse().slice(0, 4);
     const range = [...years.keys()].filter(Boolean).sort();
