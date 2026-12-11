@@ -225,6 +225,22 @@ await check('Directions questions cite the contact page; other questions do not'
   assert.ok(buildChatPrompt({ question: '연구실 위치와 장비 알려줘', lang: 'kr', collections }).sources.some(source => source.kind === 'board'));
 });
 
+await check('Questions about the YouTube channel or analysis tool cite the top menu links', () => {
+  const urls = (question, lang = 'kr') => buildChatPrompt({ question, lang, collections }).sources.filter(source => source.kind === 'page').map(source => source.url);
+  const youtube = 'https://www.youtube.com/channel/UCm8LNOlblBcd1Giwsm6R_aw/';
+  const analyzer = 'https://plant-analyzer-dun.vercel.app/';
+  assert.deepEqual(urls('유튜브 있어?'), [youtube]);
+  assert.deepEqual(urls('분석도구 사이트 알려줘'), [analyzer]);
+  assert.deepEqual(urls('분석 사이트 있어?'), [analyzer]);
+  assert.deepEqual(urls('연구실 관련 사이트 알려줘'), [youtube, analyzer]);
+  assert.deepEqual(urls('Do you have a YouTube channel?', 'en'), [youtube]);
+  assert.deepEqual(urls('영상 분석 논문'), [], 'image analysis papers are not about the channel');
+  const prompt = buildChatPrompt({ question: '유튜브 있어?', lang: 'kr', collections });
+  assert.equal(prompt.sources[0].title, '연구실 YouTube 채널');
+  assert.match(prompt.messages[0].content, /상단 메뉴 링크: 연구실 YouTube 채널, 식물 분석 도구 Plant Analyzer/);
+  assert.match(prompt.messages[0].content, /\[1\] 안내 \| 연구실 YouTube 채널/);
+});
+
 await check('Chinese and Japanese drift is replaced or removed, even across streamed chunks', () => {
   const run = chunks => {
     const filter = createScriptFilter();
@@ -357,6 +373,16 @@ await check('Answers render as text with links only for cited records', async ()
   assert.equal(container.querySelector('a.lab-chat-cite').getAttribute('href'), '/publications.html?item=o1');
   assert.doesNotMatch(container.textContent, /\[7\]|\[자료\]/);
   assert.equal(container.querySelectorAll('li').length, 1);
+  const outside = document.createElement('div');
+  renderAnswer(outside, '분석 도구입니다 [1]. 채널도 있습니다 [2]', [
+    { n: 1, kind: 'page', label: '안내', title: 'Plant Analyzer', url: 'https://plant-analyzer-dun.vercel.app/' },
+    { n: 2, kind: 'page', label: '안내', title: 'YouTube', url: '/news.html' }
+  ]);
+  const [tool, inside] = outside.querySelectorAll('a.lab-chat-cite');
+  assert.equal(tool.getAttribute('target'), '_blank', 'outside links open in a new tab');
+  assert.equal(tool.getAttribute('rel'), 'noopener noreferrer');
+  assert.equal(inside.getAttribute('target'), null, 'site links stay in the tab');
+  assert.match(outside.textContent, /1\u2060\. 채널/, 'the full stop stays on the citation line');
   delete globalThis.document;
 });
 
