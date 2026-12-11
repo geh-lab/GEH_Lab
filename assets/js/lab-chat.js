@@ -408,14 +408,19 @@ export function setupLabChat({ lang = 'kr', tools } = {}) {
     if (panel.hidden || !mobile.matches) return;
     const viewport = window.visualViewport;
     const height = window.innerHeight;
-    const header = document.querySelector('.site-header')?.getBoundingClientRect();
-    let top = Math.max(12, (header?.bottom || 0) + 8);
-    let bottom = Math.max(12, height - (tools || launcher).getBoundingClientRect().bottom);
-    const covered = viewport ? height - (viewport.offsetTop + viewport.height) : 0;
-    if (covered > 80) {
-      top = viewport.offsetTop + 8;
-      bottom = covered + 8;
+    // With the keyboard up, iOS scrolls the page to show the text box, so the
+    // window is placed by the visible area itself: just above the keyboard.
+    if (viewport && height - viewport.height > 120) {
+      const size = Math.min(560, viewport.height - 16);
+      panel.classList.add('is-keyboard');
+      panel.style.setProperty('--lab-chat-top', `${Math.round(viewport.offsetTop + viewport.height - 8 - size)}px`);
+      panel.style.setProperty('--lab-chat-height', `${Math.round(size)}px`);
+      return;
     }
+    panel.classList.remove('is-keyboard');
+    const header = document.querySelector('.site-header')?.getBoundingClientRect();
+    const top = Math.max(12, (header?.bottom || 0) + 8);
+    const bottom = Math.max(12, height - (tools || launcher).getBoundingClientRect().bottom);
     panel.style.setProperty('--lab-chat-bottom', `${Math.round(bottom)}px`);
     panel.style.setProperty('--lab-chat-height', `${Math.round(Math.min(560, height - top - bottom))}px`);
   };
@@ -423,6 +428,8 @@ export function setupLabChat({ lang = 'kr', tools } = {}) {
   window.addEventListener('resize', schedulePlace);
   window.visualViewport?.addEventListener('resize', schedulePlace);
   window.visualViewport?.addEventListener('scroll', schedulePlace);
+  field.addEventListener('focus', schedulePlace);
+  field.addEventListener('blur', () => setTimeout(schedulePlace, 300));
 
   function setOpen(open, { focus = true } = {}) {
     // Measure the button's spot before it is hidden.
