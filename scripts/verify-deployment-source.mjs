@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { PUBLIC_PAGE_FILES, PUBLIC_PAGE_ROUTES } from './prepare-public-pages.mjs';
 
 const requiredFiles = [
-  'api/public-page.js', 'server/render-public-page.mjs', 'server/public-data.mjs',
+  'api/public-page.js', 'server/render-public-page.mjs', 'server/public-data.mjs', 'api/chat.js', 'server/lab-chat.mjs',
+  'assets/js/lab-chat.js', 'assets/css/lab-chat.css',
   'assets/js/public-entry.js', 'assets/js/public.js', 'assets/js/public-renderer.js', 'assets/js/firebase-public.js',
   'assets/js/public-data-cache.js', 'assets/js/collection-cache.js', 'assets/js/chrome.js',
   'assets/css/icons.css', 'firebase-config.js', 'vite.config.js',
