@@ -50,6 +50,10 @@ export function setupPublicChrome({ lang, page, loadSearch }) {
   toTop.innerHTML = '<span aria-hidden="true">↑</span>';
   floatingTools.append(toTop);
   document.body.append(floatingTools);
+  // The site assistant is not needed for first paint; load it once the page is idle.
+  const startAssistant = () => import('./lab-chat.js').then(module => module.setupLabChat({ lang, tools: floatingTools })).catch(() => {});
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(startAssistant, { timeout: 2500 });
+  else window.setTimeout(startAssistant, 1200);
   const syncScroll = () => {
     toTop.hidden = window.scrollY < 180;
     header.classList.toggle('is-scrolled', window.scrollY > 40);
