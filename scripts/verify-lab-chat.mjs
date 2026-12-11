@@ -225,7 +225,7 @@ await check('Directions questions cite the contact page; other questions do not'
   assert.ok(buildChatPrompt({ question: '연구실 위치와 장비 알려줘', lang: 'kr', collections }).sources.some(source => source.kind === 'board'));
 });
 
-await check('Chinese drift is replaced or removed, even across streamed chunks', () => {
+await check('Chinese and Japanese drift is replaced or removed, even across streamed chunks', () => {
   const run = chunks => {
     const filter = createScriptFilter();
     return chunks.map(chunk => filter.push(chunk)).join('') + filter.flush();
@@ -234,6 +234,11 @@ await check('Chinese drift is replaced or removed, even across streamed chunks',
   assert.equal(run(['분석했습니다.', '此', '外, 삽목']), '분석했습니다. 또한, 삽목');
   assert.equal(run(['대사산物和 관련 유전자']), '대사산 관련 유전자');
   assert.equal(run(['Korean only, ', 'no change [2].']), 'Korean only, no change [2].');
+  assert.equal(run(['광도가 높을수록 カンナビノイド 함량이 늘었습니다。', '또한 온도도']), '광도가 높을수록 함량이 늘었습니다. 또한 온도도');
+  assert.equal(run(['재배를 行いました 결과', '입니다', '。']), '재배를 결과입니다.');
+  assert.equal(run(['생육・환경・품질、저장']), '생육·환경·품질, 저장');
+  assert.equal(run(['끝입니다。\n- 다음 [1]']), '끝입니다.\n- 다음 [1]');
+  assert.equal(run(['생육·환경 (2024)']), '생육·환경 (2024)');
   const prompt = buildChatPrompt({ question: '오존 논문', lang: 'kr', collections });
   assert.match(prompt.messages.at(-1).content, /^오존 논문\n\n\(한국어로만 답하세요/);
 });
