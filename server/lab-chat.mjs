@@ -694,9 +694,8 @@ export function buildChatPrompt({ question, history = [], lang, collections, exp
     return true;
   };
 
-  if (DIRECTIONS_PATTERN.test(question) || (DIRECTIONS_PATTERN.test(previousQuestion) && !detectKinds(question).size)) {
-    push({ kind: 'page', ...DIRECTIONS[lang] });
-  }
+  const asksDirections = DIRECTIONS_PATTERN.test(question) || (DIRECTIONS_PATTERN.test(previousQuestion) && !detectKinds(question).size);
+  if (asksDirections) push({ kind: 'page', ...DIRECTIONS[lang] });
   const categories = Object.keys(BOARD_CATEGORY).filter(key => BOARD_CATEGORY[key].pattern.test(question));
   for (const category of categories) {
     documents.filter(document => document.kind === 'board' && document.category === category)
@@ -711,7 +710,13 @@ export function buildChatPrompt({ question, history = [], lang, collections, exp
   const years = String(question).match(/(?:19|20)\d{2}/g) || [];
   const inYear = document => years.some(year => document.year === year || String(document.meta).includes(year)) ? 1 : 0;
 
-  if (people.length) {
+  // "How do I get to the lab?" is answered by the directions alone; the
+  // model's extra search words would otherwise add unrelated posts.
+  const directionsOnly = asksDirections && !detectKinds(question).size && !people.length;
+
+  if (directionsOnly) {
+    // Nothing else to add.
+  } else if (people.length) {
     // A named member: their record, then their own papers, patents and projects.
     const asked = ['publication', 'patent', 'project'].filter(kind => kinds.has(kind));
     const quota = kind => Math.ceil((asked.length ? (asked.includes(kind) ? 6 : 1) : { publication: 4, patent: 2, project: 2 }[kind]) / people.length);
