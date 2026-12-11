@@ -60,20 +60,52 @@ export const DIRECTIONS = Object.freeze({
 });
 const DIRECTIONS_PATTERN = /오시는|찾아가|가는\s?(길|방법)|위치|주소|교통|지하철|버스|기차|역에서|주차|자가용|승용차|지도|방문|어떻게\s?가|location|address|direction|subway|metro|\bbus|train|station|parking|\bcar\b|\bmap|visit|get (there|to)/i;
 
+// The YouTube channel and the Plant Analyzer tool are linked from every page's
+// top menu and footer. A question about either receives its link as a citable
+// record; a general question about the lab's sites or links receives both.
+// (Plain 영상 is left out: in research questions it means image, not video.)
+export const SITE_LINKS = Object.freeze([
+  {
+    pattern: /유튜브|youtube|동영상|채널|channel|video/i,
+    kr: {
+      title: '연구실 YouTube 채널', meta: 'youtube.com · 새 탭에서 열림', url: 'https://www.youtube.com/channel/UCm8LNOlblBcd1Giwsm6R_aw/',
+      line: '연구실 YouTube 채널 | 연구실 영상이 올라오는 채널 | 홈페이지 상단 메뉴의 YouTube 버튼과 페이지 맨 아래 링크로 열 수 있음'
+    },
+    en: {
+      title: 'Lab YouTube channel', meta: 'youtube.com · opens in a new tab', url: 'https://www.youtube.com/channel/UCm8LNOlblBcd1Giwsm6R_aw/',
+      line: "Lab YouTube channel | The lab's video channel | Opened from the YouTube button in the site's top menu and the link at the bottom of each page"
+    }
+  },
+  {
+    pattern: /분석\s?(도구|툴|사이트|프로그램|웹|앱)|분석기|애널라이저|analy[sz]er|analysis\s?(tool|site|app|website)/i,
+    kr: {
+      title: 'Plant Analyzer 식물 분석 도구', meta: 'plant-analyzer-dun.vercel.app · 새 탭에서 열림', url: 'https://plant-analyzer-dun.vercel.app/',
+      line: 'Plant Analyzer 식물 분석 도구 | 연구실의 웹 기반 식물 분석 워크스페이스로 흡광도, HPLC, 켈달 질소, LI-6800, FP100 측정 데이터를 분석함 | 홈페이지 상단 메뉴의 "분석 도구" 버튼과 페이지 맨 아래 링크로 열 수 있음'
+    },
+    en: {
+      title: 'Plant Analyzer', meta: 'plant-analyzer-dun.vercel.app · opens in a new tab', url: 'https://plant-analyzer-dun.vercel.app/',
+      line: "Plant Analyzer | The lab's web workspace for plant analysis data: absorbance, HPLC, Kjeldahl nitrogen, LI-6800 and FP100 measurements | Opened from the Analysis tool button in the site's top menu and the link at the bottom of each page"
+    }
+  }
+]);
+const ANY_LINK_PATTERN = /사이트|링크|sns|소셜|website|\blinks?\b|social/i;
+
 export const LAB_INFO = Object.freeze({
   kr: [
     '이름: 충남대학교 원예학과 시설환경원예학연구실 (GEH Lab, Greenhouse & Environmental Horticulture Lab)',
     '주소: (34134) 대전광역시 유성구 대학로 99 충남대학교 농업생명과학대학 1호관(E10-1) 1332호',
     '전화: 042-821-7825 / 이메일: jongseok@cnu.ac.kr (방문 전 이메일 또는 전화로 사전 연락 부탁드립니다)',
     '교통: 지하철 1호선 유성온천(충남대·목원대)역 7번 출구 후 택시 또는 교내 순환버스. 버스 동문(농업생명과학대학) 105, 115번. 1호관은 대덕캠퍼스 동문 쪽에 있습니다.',
-    '홈페이지 메뉴: 홈 /, 멤버 /members.html, 연구 과제 /projects.html, 논문 /publications.html, 특허 /patents.html, 게시판 /news.html, 오시는 길 /contact.html'
+    '홈페이지 메뉴: 홈 /, 멤버 /members.html, 연구 과제 /projects.html, 논문 /publications.html, 특허 /patents.html, 게시판 /news.html, 오시는 길 /contact.html',
+    '상단 메뉴 링크: 연구실 YouTube 채널, 식물 분석 도구 Plant Analyzer(흡광도·HPLC·켈달 질소·LI-6800·FP100 데이터 분석)'
   ].join('\n'),
   en: [
     'Name: Greenhouse & Environmental Horticulture Lab (GEH Lab), Department of Horticulture, Chungnam National University',
     'Address: Room 1332, College of Agriculture and Life Sciences 1 (E10-1), 99 Daehak-ro, Yuseong-gu, Daejeon 34134, Republic of Korea',
     'Phone: +82 42-821-7825 / Email: jongseok@cnu.ac.kr (please contact the lab before visiting)',
     'Getting here: Subway Line 1 Yuseong Spa (CNU·Mokwon Univ.) Station exit 7, then a taxi or the campus shuttle. Buses 105 and 115 stop at the east gate. Building E10-1 is on the east-gate side of the Daedeok campus.',
-    'Site pages: Home /en/, Members /en/members.html, Projects /en/projects.html, Publications /en/publications.html, Patents /en/patents.html, News /en/news.html, Contact /en/contact.html'
+    'Site pages: Home /en/, Members /en/members.html, Projects /en/projects.html, Publications /en/publications.html, Patents /en/patents.html, News /en/news.html, Contact /en/contact.html',
+    'Top menu links: the lab YouTube channel and Plant Analyzer, a plant analysis tool (absorbance, HPLC, Kjeldahl nitrogen, LI-6800 and FP100 data)'
   ].join('\n')
 });
 
@@ -82,7 +114,7 @@ const SYSTEM_RULES = Object.freeze({
     '너는 충남대학교 시설환경원예학연구실(GEH Lab) 홈페이지의 안내 AI(시연판)이다.',
     '규칙:',
     '1. 아래 연구실 정보, 집계, 자료에 적힌 내용만 근거로 답한다. 없는 내용은 추측하지 말고 "홈페이지 자료에서는 찾을 수 없습니다"라고 말한 뒤 연구실 연락처를 안내한다.',
-    '2. 연구실, 멤버, 연구 과제, 논문, 특허, 게시판(소식·학회·워크숍·실험실 장비), 오시는 길과 관계없는 요청(일반 상식, 날씨, 번역, 코딩, 계산, 글쓰기 등)은 정중히 거절하고 이 챗봇은 홈페이지 자료만 안내한다고 말한다.',
+    '2. 연구실, 멤버, 연구 과제, 논문, 특허, 게시판(소식·학회·워크숍·실험실 장비), 오시는 길, 연구실 YouTube 채널·분석 도구와 관계없는 요청(일반 상식, 날씨, 번역, 코딩, 계산, 글쓰기 등)은 정중히 거절하고 이 챗봇은 홈페이지 자료만 안내한다고 말한다.',
     '3. 건수와 인원은 집계의 숫자를 그대로 쓴다. 직접 세거나 계산하지 않는다.',
     '4. 자료를 찾아 달라는 질문에는 제목을 나열하지 않는다. 화면 아래에 자료 카드가 따로 표시되므로, 찾은 자료의 공통 주제와 특징을 2~4문장으로 요약하고 문장 끝에 근거 자료 번호를 [3]처럼 붙인다. 한 문장에 번호는 3개까지 쓴다. 단, 진행 중인 과제나 최근 논문처럼 과제·논문·특허 목록 자체를 물으면 [자료]의 항목을 자료 순서대로 "- 제목 (기간 또는 연도, 상태) [번호]"처럼 한 줄씩 나열한다.',
     '5. 특정 멤버를 물으면 직위·과정, 연구 분야, 그 멤버 자료에 적힌 논문·특허·과제 수를 3~5문장으로 소개한다. 대표 논문은 자료의 "대표 논문(제1저자)"에 있는 것만 1~2편 든다. 공동저자·교신저자 논문은 그 사람의 대표 연구처럼 쓰지 말고 "공동저자로 N편에 참여했다"처럼 참여했다고만 쓴다. 지도교수는 "대표 논문"이라는 말을 쓰지 않고, 자료의 "최근 논문"을 "최근 연구한 논문"으로 1~2편 소개한다. 사람을 찾는 질문에는 [자료]에 멤버로 나온 사람을 자료 순서대로 모두 "- 이름(직위·과정): 주제 논문 N편(제1저자 M편) [번호]"처럼 한 줄씩 쓰고, 편수와 저자 역할은 자료에 적힌 그대로 옮긴다. "연구 분야에만 기재"인 멤버는 "논문은 아직 없고 연구 분야에 적혀 있음"으로 쓴다. 목록 뒤에 공통 주제를 한 문장으로 요약한다. [집계]의 명단에서 이름을 골라 쓰지 않는다. 장비 목록을 물으면 장비 이름을 "- "로 짧게 나열한다. 과제나 논문 하나를 물으면 그 항목만 2~3문장으로 설명한다.',
@@ -96,7 +128,7 @@ const SYSTEM_RULES = Object.freeze({
     'You are the demo assistant on the website of the Greenhouse & Environmental Horticulture Lab (GEH Lab), Chungnam National University.',
     'Rules:',
     '1. Answer only from the lab information, counts and records below. If the answer is not there, do not guess: say it is not in the website records and give the lab contact details.',
-    '2. Politely decline anything unrelated to the lab, its members, projects, publications, patents, board posts (news, conferences, workshops, lab equipment) or directions (general knowledge, weather, translation, coding, maths, writing) and say you only cover the website records.',
+    '2. Politely decline anything unrelated to the lab, its members, projects, publications, patents, board posts (news, conferences, workshops, lab equipment), directions, the lab YouTube channel or analysis tool (general knowledge, weather, translation, coding, maths, writing) and say you only cover the website records.',
     '3. Use the numbers in the counts as written. Do not count or calculate yourself.',
     '4. When asked to find records, do not list their titles: the page shows record cards below your answer. Summarise what the matching records share in 2-4 sentences and end each sentence with its record numbers, like [3], at most three per sentence. But when the question asks for a list of projects, papers or patents itself, such as ongoing projects or recent papers, list the records in their order, one per line, like "- Title (period or year, status) [n]".',
     "5. When asked about a member, give their position, research area and the paper, patent and project counts written in their record, in 3-5 sentences. Name main papers only from \"Main papers (first author)\", one or two. Never present co-authored or corresponding-author papers as their own main work; say only that they took part in them. For the principal investigator, never say \"main papers\"; introduce one or two of the \"Recent papers\" in their record as recent work. When asked who works on a topic, list every member in [Records] in order, one line each like \"- Name (position): N topic papers (M as first author) [n]\", copying the counts and roles exactly as written; for a member marked as research interest only, say they have no topic papers yet. Then add one sentence on the shared topic. Never pick names from the roster in [Counts]. When asked for equipment, list the instrument names as short \"- \" items. When asked about one project or paper, describe only that item in 2-3 sentences.",
@@ -696,6 +728,8 @@ export function buildChatPrompt({ question, history = [], lang, collections, exp
 
   const asksDirections = DIRECTIONS_PATTERN.test(question) || (DIRECTIONS_PATTERN.test(previousQuestion) && !detectKinds(question).size);
   if (asksDirections) push({ kind: 'page', ...DIRECTIONS[lang] });
+  const namedLinks = SITE_LINKS.filter(link => link.pattern.test(question));
+  for (const link of namedLinks.length ? namedLinks : ANY_LINK_PATTERN.test(question) ? SITE_LINKS : []) push({ kind: 'page', ...link[lang] });
   const categories = Object.keys(BOARD_CATEGORY).filter(key => BOARD_CATEGORY[key].pattern.test(question));
   for (const category of categories) {
     documents.filter(document => document.kind === 'board' && document.category === category)
