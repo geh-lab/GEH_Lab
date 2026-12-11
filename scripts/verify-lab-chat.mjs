@@ -218,6 +218,11 @@ await check('Directions questions cite the contact page; other questions do not'
   const en = buildChatPrompt({ question: 'Which bus goes to the lab?', lang: 'en', collections });
   assert.equal(en.sources[0].url, '/en/contact.html');
   assert.notEqual(buildChatPrompt({ question: '오존 관련 논문', lang: 'kr', collections }).sources[0]?.kind, 'page');
+  // The model's extra search words do not add unrelated records to a directions answer.
+  const only = buildChatPrompt({ question: '연구실에 어떻게 찾아가나요?', lang: 'kr', collections, expansion: ['campus location', 'ozone'], kinds: ['board'] });
+  assert.deepEqual(only.sources.map(source => source.kind), ['page']);
+  // Asking for records as well still finds them.
+  assert.ok(buildChatPrompt({ question: '연구실 위치와 장비 알려줘', lang: 'kr', collections }).sources.some(source => source.kind === 'board'));
 });
 
 await check('Chinese drift is replaced or removed, even across streamed chunks', () => {
