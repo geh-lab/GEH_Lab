@@ -281,6 +281,55 @@ await check('Chinese and Japanese drift is replaced or removed, even across stre
   assert.match(prompt.messages.at(-1).content, /^오존 논문\n\n\(한국어로만 답하세요/);
 });
 
+await check('A stalled Spark entry address is skipped for the other one, which is then tried first', async () => {
+  const { createModelFetch, HANDSHAKE_MS } = await import('../server/model-fetch.mjs');
+  const calls = [];
+  const stalled = new Set(['103.0.0.1']);
+  const connect = async (target, address, init, handshakeMs) => {
+    calls.push([address, handshakeMs]);
+    if (stalled.has(address)) throw Object.assign(new Error('stalled'), { code: 'HANDSHAKE_TIMEOUT' });
+    return new Response(`ok from ${address}`);
+  };
+  const modelFetch = createModelFetch({ resolve: async () => ['103.0.0.1', '103.0.0.2'], connect, fallback: () => assert.fail('no fallback') });
+  const url = 'https://spark.example.ts.net/v1/chat/completions';
+  assert.equal(await (await modelFetch(url, { method: 'POST' })).text(), 'ok from 103.0.0.2');
+  assert.deepEqual(calls, [['103.0.0.1', HANDSHAKE_MS], ['103.0.0.2', 0]], 'only the last address waits without a handshake limit');
+  calls.length = 0;
+  await modelFetch(url, { method: 'POST' });
+  assert.deepEqual(calls, [['103.0.0.2', HANDSHAKE_MS]], 'the address that worked goes first');
+
+  // Both stalled: the caller sees the error and falls back as before.
+  stalled.add('103.0.0.2');
+  await assert.rejects(modelFetch(url, { method: 'POST' }), /stalled/);
+
+  // A cancelled request is not retried elsewhere.
+  calls.length = 0;
+  const controller = new AbortController();
+  const cancelling = createModelFetch({ resolve: async () => ['103.0.0.1', '103.0.0.2'], connect: async (target, address) => {
+    calls.push(address); controller.abort(); throw Object.assign(new Error('aborted'), { name: 'AbortError' });
+  } });
+  await assert.rejects(cancelling(url, { signal: controller.signal }), { name: 'AbortError' });
+  assert.deepEqual(calls, ['103.0.0.1']);
+
+  // A dead kept-alive connection is replaced once on the same address.
+  calls.length = 0;
+  let first = true;
+  const reuse = createModelFetch({ resolve: async () => ['103.0.0.1', '103.0.0.2'], connect: async (target, address) => {
+    calls.push(address);
+    if (first) { first = false; throw Object.assign(new Error('socket hang up'), { reusedSocket: true }); }
+    return new Response('ok');
+  } });
+  await reuse(url, {});
+  assert.deepEqual(calls, ['103.0.0.1', '103.0.0.1']);
+
+  // One address, or a local tunnel, uses plain fetch.
+  let fellBack = 0;
+  const single = createModelFetch({ resolve: async () => ['103.0.0.1'], connect: () => assert.fail('no connect'), fallback: async () => { fellBack += 1; return new Response('plain'); } });
+  await single(url, {});
+  await single('http://127.0.0.1:18100/v1/chat/completions', {});
+  assert.equal(fellBack, 2);
+});
+
 // --- Handler ---
 function fakeRequest({ method = 'POST', body, headers = {} } = {}) {
   return { method, body, headers: { host: 'geh-lab.vercel.app', 'content-type': 'application/json', ...headers }, socket: { remoteAddress: '1.2.3.4' } };
