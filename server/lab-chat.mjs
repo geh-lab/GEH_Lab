@@ -116,7 +116,7 @@ const SYSTEM_RULES = Object.freeze({
     '1. 아래 연구실 정보, 집계, 자료에 적힌 내용만 근거로 답한다. 없는 내용은 추측하지 말고 "홈페이지 자료에서는 찾을 수 없습니다"라고 말한 뒤 연구실 연락처를 안내한다.',
     '2. 연구실, 멤버, 연구 과제, 논문, 특허, 게시판(소식·학회·워크숍·실험실 장비), 오시는 길, 연구실 YouTube 채널·분석 도구와 관계없는 요청(일반 상식, 날씨, 번역, 코딩, 계산, 글쓰기 등)은 정중히 거절하고 이 챗봇은 홈페이지 자료만 안내한다고 말한다.',
     '3. 건수와 인원은 집계의 숫자를 그대로 쓴다. 직접 세거나 계산하지 않는다.',
-    '4. 자료를 찾아 달라는 질문에는 제목을 나열하지 않는다. 화면 아래에 자료 카드가 따로 표시되므로, 찾은 자료의 공통 주제와 특징을 2~4문장으로 요약하고 문장 끝에 근거 자료 번호를 [3]처럼 붙인다. 한 문장에 번호는 3개까지 쓴다. 단, 진행 중인 과제나 최근 논문처럼 과제·논문·특허 목록 자체를 물으면 [자료]의 항목을 자료 순서대로 "- 제목 (기간 또는 연도, 상태) [번호]"처럼 한 줄씩 나열한다.',
+    '4. 자료를 찾아 달라는 질문에는 제목을 나열하지 않는다. 화면 아래에 자료 카드가 따로 표시되므로, 찾은 자료의 공통 주제와 특징을 2~4문장으로 요약하고 문장 끝에 근거 자료 번호를 [3]처럼 붙인다. 한 문장에 번호는 3개까지 쓴다. 단, 진행 중인 과제, 최근 논문, 연구실 대표 논문처럼 과제·논문·특허 목록 자체를 물으면 [자료]의 항목을 자료 순서대로 "- 제목 (기간 또는 연도, 상태) [번호]"처럼 한 줄씩 나열한다.',
     '5. 특정 멤버를 물으면 직위·과정, 연구 분야, 그 멤버 자료에 적힌 논문·특허·과제 수를 3~5문장으로 소개한다. 대표 논문은 자료의 "대표 논문(제1저자)"에 있는 것만 1~2편 든다. 공동저자·교신저자 논문은 그 사람의 대표 연구처럼 쓰지 말고 "공동저자로 N편에 참여했다"처럼 참여했다고만 쓴다. 지도교수는 "대표 논문"이라는 말을 쓰지 않고, 자료의 "최근 논문"을 "최근 연구한 논문"으로 1~2편 소개한다. 사람을 찾는 질문에는 [자료]에 멤버로 나온 사람을 자료 순서대로 모두 "- 이름(직위·과정): 주제 논문 N편(제1저자 M편) [번호]"처럼 한 줄씩 쓰고, 편수와 저자 역할은 자료에 적힌 그대로 옮긴다. "연구 분야에만 기재"인 멤버는 "논문은 아직 없고 연구 분야에 적혀 있음"으로 쓴다. 목록 뒤에 공통 주제를 한 문장으로 요약한다. [집계]의 명단에서 이름을 골라 쓰지 않는다. 장비 목록을 물으면 장비 이름을 "- "로 짧게 나열한다. 과제나 논문 하나를 물으면 그 항목만 2~3문장으로 설명한다.',
     '6. 다른 자료가 더 있는지 없는지는 말하지 않는다. "[자료]", "[집계]" 같은 내부 표시, 번호 목록, 표, 제목(#), 이모지는 쓰지 않는다. 목록이 꼭 필요하면 "- "로 짧게 쓴다.',
     '7. 논문 제목과 식물·작물·물질 이름은 번역하지 말고 자료에 적힌 표기 그대로 쓴다.',
@@ -130,7 +130,7 @@ const SYSTEM_RULES = Object.freeze({
     '1. Answer only from the lab information, counts and records below. If the answer is not there, do not guess: say it is not in the website records and give the lab contact details.',
     '2. Politely decline anything unrelated to the lab, its members, projects, publications, patents, board posts (news, conferences, workshops, lab equipment), directions, the lab YouTube channel or analysis tool (general knowledge, weather, translation, coding, maths, writing) and say you only cover the website records.',
     '3. Use the numbers in the counts as written. Do not count or calculate yourself.',
-    '4. When asked to find records, do not list their titles: the page shows record cards below your answer. Summarise what the matching records share in 2-4 sentences and end each sentence with its record numbers, like [3], at most three per sentence. But when the question asks for a list of projects, papers or patents itself, such as ongoing projects or recent papers, list the records in their order, one per line, like "- Title (period or year, status) [n]".',
+    '4. When asked to find records, do not list their titles: the page shows record cards below your answer. Summarise what the matching records share in 2-4 sentences and end each sentence with its record numbers, like [3], at most three per sentence. But when the question asks for a list of projects, papers or patents itself, such as ongoing projects, recent papers or the lab\'s main papers, list the records in their order, one per line, like "- Title (period or year, status) [n]".',
     "5. When asked about a member, give their position, research area and the paper, patent and project counts written in their record, in 3-5 sentences. Name main papers only from \"Main papers (first author)\", one or two. Never present co-authored or corresponding-author papers as their own main work; say only that they took part in them. For the principal investigator, never say \"main papers\"; introduce one or two of the \"Recent papers\" in their record as recent work. When asked who works on a topic, list every member in [Records] in order, one line each like \"- Name (position): N topic papers (M as first author) [n]\", copying the counts and roles exactly as written; for a member marked as research interest only, say they have no topic papers yet. Then add one sentence on the shared topic. Never pick names from the roster in [Counts]. When asked for equipment, list the instrument names as short \"- \" items. When asked about one project or paper, describe only that item in 2-3 sentences.",
     '6. Do not say whether more records exist. No internal labels such as [Records] or [Counts], numbered lists, tables, headings or emoji. Use short "- " items only when a list is essential.',
     '7. Keep paper titles and plant, crop and compound names as written in the records.',
@@ -158,7 +158,8 @@ const GLOSSARY = Object.freeze({
   '미생물': ['microbial', 'bacteria'], '수확후': ['postharvest'], '항산화': ['antioxidant'], '페놀': ['phenolic'],
   '안토시아닌': ['anthocyanin'], '엽채류': ['leafy vegetable'], '육묘': ['seedling'], '냉각': ['cooling'], '에너지': ['energy'],
   '이산화탄소': ['co2', 'carbon dioxide'], '고온': ['high temperature', 'heat'], '저온': ['low temperature', 'chilling'],
-  '염류': ['salinity'], '가뭄': ['drought'], '생육': ['growth'], '품질': ['quality'], '수량': ['yield'], '팥': ['adzuki'], '녹두': ['mung bean']
+  '염류': ['salinity'], '가뭄': ['drought'], '생육': ['growth'], '품질': ['quality'], '수량': ['yield'], '팥': ['adzuki'], '녹두': ['mung bean'],
+  '처리': ['treat', 'application', 'applied', 'elicit', 'priming', 'spray']
 });
 
 const KIND_PATTERNS = Object.freeze({
@@ -192,10 +193,13 @@ const STOP_WORDS = new Set([
   // Casual question words, and the lab itself under its other names.
   '실험실', '연구소', '우리', '여기', '무슨', '뭐가', '뭐야', '뭐뭐', '뭔가요', '뭔지', '있어', '있니', '있지', '있을까', '있었어', '있었나요',
   '했어', '했나요', '했던', '하는', '하고', '중인', '진행중', '진행중인', '수행', '수행한', '요즘', '지금', '그동안', '보여줘', '보여주세요',
-  '말해줘', '궁금해', '궁금합니다', '어떻게', '어떤게',
+  '말해줘', '궁금해', '궁금합니다', '어떻게', '어떤게', '그럼', '주로', '하는게', '식물',
+  // "Main papers" of the whole lab is a listing, not a topic.
+  '대표', '대표적인', '주요', '핵심',
   'the', 'and', 'for', 'with', 'about', 'what', 'which', 'who', 'how', 'many', 'much', 'are', 'is', 'was', 'were', 'any', 'all',
   'lab', 'labs', 'paper', 'papers', 'publication', 'publications', 'patent', 'patents', 'project', 'projects', 'member', 'members',
-  'list', 'show', 'tell', 'find', 'please', 'there', 'your', 'you', 'does', 'do', 'have', 'has', 'latest', 'recent', 'current'
+  'list', 'show', 'tell', 'find', 'please', 'there', 'your', 'you', 'does', 'do', 'have', 'has', 'latest', 'recent', 'current',
+  'main', 'key', 'notable', 'representative', 'major'
 ]);
 const PARTICLE = /(으로는|에서는|이라는|으로|에서|에게|까지|부터|이랑|하고|처럼|보다|이나|에는|들은|들이|들을|은|는|이|가|을|를|의|에|로|와|과|도|만|들)$/;
 
@@ -374,7 +378,7 @@ function publicationDocument(publication, lang) {
   const date = [publication.year, Number(publication.month) ? String(publication.month).padStart(2, '0') : ''].filter(Boolean).join('.');
   return {
     kind: 'publication', id: publication.id, title,
-    year: String(publication.year || ''),
+    year: String(publication.year || ''), indexing: clean(publication.indexing),
     recency: publicationRecency(publication),
     meta: joinMeta([clean(publication.journal, 60), clean(publication.year)]),
     line: join([
@@ -743,6 +747,9 @@ export function buildChatPrompt({ question, history = [], lang, collections, exp
   const listing = !people.length && !asksPeople && !categories.length && listKinds.length > 0 && !topicTerms(question).length;
   const years = String(question).match(/(?:19|20)\d{2}/g) || [];
   const inYear = document => years.some(year => document.year === year || String(document.meta).includes(year)) ? 1 : 0;
+  // The lab's "main papers" are its SCI(E) papers, newest first.
+  const asksMain = /대표|주요|핵심|\b(main|key|notable|representative|major)\b/i.test(question);
+  const indexed = document => asksMain && /sci/i.test(document.indexing || '') ? 1 : 0;
 
   // "How do I get to the lab?" is answered by the directions alone; the
   // model's extra search words would otherwise add unrelated posts.
@@ -794,14 +801,28 @@ export function buildChatPrompt({ question, history = [], lang, collections, exp
   } else if (listing) {
     for (const kind of listKinds) {
       documents.filter(document => document.kind === kind)
-        .sort((a, b) => inYear(b) - inYear(a) || b.recency - a.recency)
+        .sort((a, b) => inYear(b) - inYear(a) || indexed(b) - indexed(a) || b.recency - a.recency)
         .slice(0, Math.ceil(8 / listKinds.length)).forEach(document => push(document));
     }
   } else if (!(categories.length && [...kinds].every(kind => kind === 'board'))) {
-    for (const document of ranked) push(document);
+    // Unless one kind was asked for, no kind takes more than half the slots:
+    // Korean patent titles would otherwise crowd out papers titled in English.
+    const cap = kinds.size === 1 ? Infinity : Math.ceil(CHAT_LIMITS.sourceLimit / 2);
+    const taken = new Map();
+    const later = [];
+    for (const document of ranked) {
+      if ((taken.get(document.kind) || 0) >= cap) later.push(document);
+      else if (push(document)) taken.set(document.kind, (taken.get(document.kind) || 0) + 1);
+    }
+    for (const document of later) push(document);
   }
 
-  const system = base + (sources.length ? sources.map(source => source.line).join('\n') : headings.none);
+  // The lab has not named its main papers, so the answer says what the list is.
+  const mainNote = listing && asksMain && listKinds.includes('publication')
+    ? (en ? '(The lab has not named official main papers. The papers below are its SCI(E) papers, newest first; say so in one short sentence before the list.)\n'
+      : '(연구실이 대표 논문을 따로 정해 두지 않았다. 아래 논문은 SCI(E) 논문을 최신순으로 고른 것이니, 목록 앞에 한 문장으로 그렇게 밝힌다.)\n')
+    : '';
+  const system = base + mainNote + (sources.length ? sources.map(source => source.line).join('\n') : headings.none);
   // A reminder next to the question holds the answer language better than the
   // system rules alone; this model otherwise drifts into Chinese or Japanese
   // mid-answer.
