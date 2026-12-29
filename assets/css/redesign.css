@@ -374,6 +374,14 @@
 #geh-site .footer-youtube .ph { flex:none; font-size:22px; }
 #geh-site .footer-links a:is(:hover,:focus-visible) { color:var(--accent); text-decoration:underline; text-underline-offset:4px; }
 #geh-site .footer-meta { grid-column:1 / -1; color:var(--muted); font-size:calc(11px * var(--reading-scale,1)); }
+#geh-site .site-footer { container:lab-footer / inline-size; }
+@container lab-footer (max-width:940px) {
+  #geh-site .footer-brand, #geh-site .footer-links { grid-column:1 / -1; }
+}
+@container lab-footer (max-width:560px) {
+  #geh-site .footer-links { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.16fr); column-gap:10px; }
+  #geh-site .footer-links a { justify-content:flex-start; gap:5px; text-wrap:balance; overflow-wrap:anywhere; }
+}
 #geh-site .public-status-notice { margin-top:100px; background:var(--card-strong); }
 #geh-site .admin-shell { width:min(1320px,100%); max-width:none; margin:0 auto; padding:110px 28px 96px; }
 #geh-site .admin-main { width:100%; max-width:none; margin-inline:0; grid-template-columns:minmax(0,1fr); }
